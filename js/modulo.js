@@ -10,23 +10,38 @@
 (function(){
 const {clamp,fmt}=Engine.util;
 const SQ3=Math.sqrt(3);
-const W=[1.1,.9,1.05,.8,1.2,.95];           // reparto de la carga entre alimentadores
+const W=[1.1,.9,1.05,.8,1.2,.95,1,.85,1.15,.9,1.05,.95];   // reparto de la carga entre alimentadores
 const SUB=window.SUB=window.SUB||{};
+// topología armada desde un unifilar (si la hay): salidas fuera de servicio, generador y enlace
+const TP=SUB.TOP||{},NMAX=Math.max(6,Math.min(12,TP.nF||6)),OOS=new Set((TP.oos||[]).filter(j=>j>=0&&j<12));
+const SPL=!!TP.split&&TP.nT===2,N1=SPL?Math.max(0,Math.min(NMAX,TP.n1==null?Math.ceil(NMAX/2):TP.n1)):NMAX;
+let FJ=0;while(OOS.has(FJ)&&FJ<11)FJ++;                      // salida donde se simulan las fallas: la primera en servicio
+let FJ2=FJ+1;while(OOS.has(FJ2)&&FJ2<11)FJ2++;
+const FN=(TP.names&&TP.names[FJ])||('A'+(FJ+1)),BK=TP.names&&TP.names[FJ]?'interruptor de '+FN:'interruptor 52-A'+(FJ+1);
+const GEN=TP.gen&&TP.gen.mw>0?TP.gen:null;
+const FT=TP.names&&TP.names[FJ]?'el alimentador '+FN:'el alimentador '+(FJ+1),FU=FT.charAt(3).toUpperCase()+FT.slice(4);
+SUB.FJ=FJ;SUB.OOS=OOS;SUB.NMAX=NMAX;
 
 /* ---------- cálculo en estado estacionario ---------- */
 function calc(P){
  const S=P.mva,Vh=P.vat,Vm=P.vmt,zs=S/P.scc,zt=P.z/100,Zb=Vm*Vm/S;
  const IbM=S/(SQ3*Vm),IbH=S/(SQ3*Vh);                       // kA base en MT y AT
- const xl=.4*P.dist/Zb,rf=P.rf/Zb,z1=zs+zt;                   // línea de MT: 0,4 Ω/km
+ const xl=.4*P.dist/Zb,rf=P.rf/Zb;                             // línea de MT: 0,4 Ω/km
+ // con barra partida y enlace abierto, la barra en falla la alimenta un solo transformador
+ const fjBus=FJ<N1?1:2,ztE=zt*(SPL&&TP.tieOpen?2:1);
+ // generador: aporta a la falla con una reactancia subtransitoria típica supuesta de 18 % en su propia base
+ const gOn=!!GEN&&(!SPL||!TP.tieOpen||(GEN.bus||1)===fjBus),Sg=GEN?GEN.mw/.85:0,zg=GEN?.18*S/Sg:Infinity;
+ let z1=zs+ztE;if(gOn)z1=z1*zg/(z1+zg);
+ const g=GEN?GEN.mw/(S*P.fp):0;                               // corriente que entrega el generador, en pu de la base del transformador
  const icc3=IbM/z1,iccH=P.scc/(SQ3*Vh);
  const D3=Math.hypot(rf,z1+xl),if3=IbM/D3,v3=Math.hypot(rf,xl)/D3;
  // falla de fase a tierra: secuencias positiva, negativa y cero (Dyn: Z0 de la barra = Zt; Z0 de la línea = 3·Z1)
- const X=2*z1+2*xl+zt+3*xl,Rr=3*rf,D1=Math.hypot(X,Rr),if1=3*IbM/D1,v1=Math.hypot(Rr,X-(2*z1+zt))/D1;
- const n=clamp(Math.round(P.n),1,6),ws=W.slice(0,n),sw=ws.reduce((a,b)=>a+b,0),sh=ws.map(w=>w/sw);
+ const X=2*z1+2*xl+ztE+3*xl,Rr=3*rf,D1=Math.hypot(X,Rr),if1=3*IbM/D1,v1=Math.hypot(Rr,X-(2*z1+ztE))/D1;
+ const n=clamp(Math.round(P.n),1,NMAX),ws=W.slice(0,n).map((w,j)=>OOS.has(j)?0:w),sw=ws.reduce((a,b)=>a+b,0)||1,sh=ws.map(w=>w/sw);
  const sinp=Math.sqrt(Math.max(0,1-P.fp*P.fp));
- const vraw=1-z1*(P.carga/100)*sinp-.25*z1*(P.carga/100)*P.fp*.1;
+ const Ln=Math.max(0,P.carga/100-g),zl=zs+zt,vraw=1-zl*Ln*sinp-.25*zl*Ln*P.fp*.1;
  const BIL={69:350,138:650,230:900}[Vh]||650,bil=BIL/(Vh*Math.SQRT2/SQ3);
- return{bil,S,Vh,Vm,zs,zt,z1,Zb,IbM,IbH,icc3,iccH,if3,v3,if1,v1,n,sh,L:P.carga/100,sinp,vraw};
+ return{bil,S,Vh,Vm,zs,zt,z1,Zb,IbM,IbH,icc3,iccH,if3,v3,if1,v1,n,sh,L:P.carga/100,sinp,vraw,g,gOn,fj:FJ};
 }
 SUB.calc=calc;
 
@@ -43,22 +58,23 @@ const ISO=[['brk','B',0,'Abre el interruptor de MT 52-B: la barra de media tensi
 const RES=[['dsc','TT',0,'Abre la cuchilla de puesta a tierra 89-TT'],['dsc','T',1,'Cierra el seccionador de AT 89-T (sin corriente)'],['dsc','B',1,'Cierra el seccionador de MT 89-B (sin corriente)'],['brk','T',1,'Cierra el interruptor de AT 52-T: el transformador se energiza en vacío'],['brk','B',1,'Cierra el interruptor de MT 52-B: vuelve la carga']];
 
 function createModel(P){
- const M={t:0,cycles:0,out:null,phase:'Operación normal',i1:0,i2:0,ih:0,imv:0,vh:1,vm:1,ifs:[0,0,0,0,0,0],fans:false,arc:null,st:null};
+ const M={t:0,cycles:0,out:null,phase:'Operación normal',i1:0,i2:0,ih:0,imv:0,vh:1,vm:1,ifs:Array(12).fill(0),ig:0,fans:false,arc:null,st:null};
  let S,C,key='',nextOut=0;
  const log=txt=>{S.log.push({t:M.t,txt});if(S.log.length>14)S.log.shift();};
  const sig=()=>[P.falla,P.tipo,P.dist,P.rf,P.pr].join('|');
  const ensure=()=>{const k=[P.mva,P.vat,P.vmt,P.z,P.scc,P.dist,P.rf,P.n,P.carga,P.fp].join('|');if(k!==key){key=k;C=calc(P);}};
  function closeAll(why){
   if(P.man==0){if(!S.brk.T){S.brk.T=1;S.inT=M.t;}S.brk.B=1;S.dsc.T=1;S.dsc.B=1;S.dsc.L=1;S.dsc.TT=0;}
-  S.brk.f=[1,1,1,1,1,1];if(why)log(why);
+  S.brk.f=fresh();if(why)log(why);
  }
+ function fresh(){return Array.from({length:12},(_,j)=>OOS.has(j)?0:1);}
  function clearEvent(why){
   S.fault=0;S.storm=false;S.tripAt=S.openAt=S.recAt=S.flashT=-1;S.lock=0;S.dmg=0;S.armed=false;S.undet=false;S.shots=0;S.code='';
   closeAll(why);
  }
  M.reset=()=>{
   ensure();
-  S={brk:{T:1,B:1,f:[1,1,1,1,1,1]},dsc:{L:1,T:1,B:1,TT:0},fault:0,fT:0,tripAt:-1,openAt:-1,recAt:-1,flashT:-1,shots:0,lock:0,dmg:0,armed:false,undet:false,code:'',
+  S={brk:{T:1,B:1,f:fresh()},dsc:{L:1,T:1,B:1,TT:0},fault:0,fT:0,tripAt:-1,openAt:-1,recAt:-1,flashT:-1,shots:0,lock:0,dmg:0,armed:false,undet:false,code:'',
    storm:false,nextBolt:-1,boltT:-99,smokeT:-99,inT:-99,lastOpen:{},clr:null,log:[],sig:sig(),man:P.man,manAt:-1,pend:null,temp:true,tap:0,tapT:0,ev:0,peakV:1,fan:false};
   S.tap=clamp(Math.round((1-C.vraw)/.00625),-16,16);
   M.t=0;M.cycles=0;nextOut=0;M.out=null;M.st=S;
@@ -68,7 +84,7 @@ function createModel(P){
  };
  function start(){
   const v=P.falla;S.ev=v;S.temp=P.tipo==0;S.shots=0;S.armed=false;S.undet=false;
-  if(v===1||v===2){S.fault=v;S.fT=M.t;log(v===1?'Cortocircuito trifásico en el alimentador 1, a '+fmt(P.dist,1)+' km':'Falla de fase a tierra en el alimentador 1, a '+fmt(P.dist,1)+' km con '+fmt(P.rf,0)+' Ω');}
+  if(v===1||v===2){S.fault=v;S.fT=M.t;log(v===1?'Cortocircuito trifásico en '+FT+', a '+fmt(P.dist,1)+' km':'Falla de fase a tierra en '+FT+', a '+fmt(P.dist,1)+' km con '+fmt(P.rf,0)+' Ω');}
   else if(v===3){S.fault=3;S.fT=M.t;S.armed=true;S.code='87T';S.tripAt=M.t+.025;S.smokeT=M.t;log('Falla interna en el transformador: arco dentro del tanque');}
   else if(v===4){S.storm=true;S.nextBolt=M.t;log('Empieza la tormenta eléctrica');}
  }
@@ -99,22 +115,22 @@ function createModel(P){
    if(a&&!(P.man==0&&S.lock)){S[a[0]][a[1]]=a[2];log(a[3]);if(a[0]==='brk'&&a[2]===0)S.lastOpen[a[1]]=t;if(a[0]==='brk'&&a[1]==='T'&&a[2]===1){S.inT=t;log('Corriente de magnetización: la 87T se bloquea por segundo armónico y no dispara');}S.manAt=t+1.2;}
    else{S.manAt=-1;log(P.man?'Transformador aislado y aterrizado: se puede trabajar':'Transformador de nuevo en servicio');}}
   // corriente de falla en el alimentador 1
-  const fFlow=(S.fault===1||S.fault===2)&&busE()&&S.brk.f[0];
+  const fFlow=(S.fault===1||S.fault===2)&&busE()&&S.brk.f[FJ];
   const Ifa=S.fault===1?C.if3:S.fault===2?C.if1:0;
   if(fFlow&&!S.armed){S.armed=true;S.fT=t;const r=relay(Ifa*1000,S.fault===2,P);S.code=r.c;
    if(isFinite(r.t)){S.tripAt=t+r.t;S.undet=false;log('El relé '+r.c+' ve '+fmt(Ifa,2)+' kA y arranca: disparo en '+Math.round(r.t*1000)+' ms');}
    else{S.undet=true;log('La corriente de falla ('+Math.round(Ifa*1000)+' A) no alcanza el arranque del relé '+r.c+' ('+Math.round(r.p)+' A): la falla no se detecta');}}
   if(S.tripAt>=0&&t>=S.tripAt){S.tripAt=-1;S.openAt=t+P.tint/1000;
-   log(S.code==='87T'?'La diferencial 87T operó y el 86T manda abrir 52-T y 52-B':'El relé '+S.code+' manda abrir el interruptor 52-A1');}
+   log(S.code==='87T'?'La diferencial 87T operó y el 86T manda abrir 52-T y 52-B':'El relé '+S.code+' manda abrir el '+BK);}
   if(S.openAt>=0&&t>=S.openAt){S.openAt=-1;S.clr=(t-S.fT)*1000;
    if(S.fault===3||S.fault===5){S.brk.T=0;S.brk.B=0;S.lastOpen.T=S.lastOpen.B=t;S.lock=1;
     log('Abrieron 52-T y 52-B: falla despejada en '+Math.round(S.clr)+' ms');log('Bloqueo 86T: el transformador no se puede volver a cerrar hasta revisarlo');}
-   else{S.brk.f[0]=0;S.lastOpen.f0=t;log('Abrió 52-A1: falla despejada en '+Math.round(S.clr)+' ms');
+   else{S.brk.f[FJ]=0;S.lastOpen['f'+FJ]=t;log('Abrió el '+BK+': falla despejada en '+Math.round(S.clr)+' ms');
     if(S.temp&&S.fault){S.fault=0;}
     if(S.shots<1){S.recAt=t+P.trec;log('El 79 espera el tiempo muerto de '+fmt(P.trec,1)+' s para recerrar');}
     else{S.lock=1;log('Bloqueo: la falla es permanente y el alimentador 1 queda fuera hasta repararla');}}}
-  if(S.recAt>=0&&t>=S.recAt){S.recAt=-1;S.brk.f[0]=1;S.shots++;S.armed=false;
-   log(S.fault?'Recierre del 52-A1: la falla sigue ahí':'Recierre del 52-A1 exitoso: la falla era temporal');}
+  if(S.recAt>=0&&t>=S.recAt){S.recAt=-1;S.brk.f[FJ]=1;S.shots++;S.armed=false;
+   log(S.fault?'Recierre del '+BK+': la falla sigue ahí':'Recierre del '+BK+' exitoso: la falla era temporal');}
 
   // magnitudes eléctricas
   const tE=trafoE(),bE=busE(),sF=S.fault===1||S.fault===2;
@@ -124,12 +140,14 @@ function createModel(P){
   M.vm+=(V-M.vm)*Math.min(1,dt/.006);
   const asym=1+.55*Math.exp(-(t-S.fT)/.035);
   let iT=0;
-  for(let j=0;j<6;j++){let I=0;
+  for(let j=0;j<12;j++){let I=0;
    if(j<C.n&&bE&&S.brk.f[j]){I=C.IbM*C.L*C.sh[j]*M.vm*(1+.025*Math.sin(t*.7+j*1.7)+.012*Math.sin(t*2.3+j));
-    if(j===0&&fFlow)I=Ifa*asym;}
-   M.ifs[j]+=(I-M.ifs[j])*Math.min(1,dt/.004);iT+=j===0&&fFlow?Ifa*(S.fault===2?1/SQ3:1)*asym:M.ifs[j];}
-  M.imv=iT;M.i1=M.ifs[0];M.i2=M.ifs[1];
-  let ih=tE?iT*C.Vm/C.Vh:0;
+    if(j===FJ&&fFlow)I=Ifa*asym;}
+   M.ifs[j]+=(I-M.ifs[j])*Math.min(1,dt/.004);iT+=j===FJ&&fFlow?Ifa*(S.fault===2?1/SQ3:1)*asym:M.ifs[j];}
+  M.imv=iT;M.i1=M.ifs[FJ];M.i2=M.ifs[FJ2]||0;
+  // el generador entrega su potencia nominal mientras la barra está energizada
+  const ig=GEN&&bE?C.g*C.IbM*M.vm:0;M.ig+=(ig-M.ig)*Math.min(1,dt/.02);const iN=Math.abs(iT-M.ig);
+  let ih=tE?iN*C.Vm/C.Vh:0;
   if(tE&&t-S.inT<4)ih+=6*C.IbH*Math.exp(-(t-S.inT)/.45);
   if((S.fault===3||S.fault===5)&&tE)ih=C.iccH*.8*asym;
   M.ih+=(ih-M.ih)*Math.min(1,dt/.004);
@@ -143,7 +161,7 @@ function createModel(P){
   if(fFlow)M.arc={type:S.fault};
   else if((S.fault===3||S.fault===5)&&tE)M.arc={type:S.fault};
   // OLTC y ventiladores
-  const load=bE?iT/C.IbM:0;
+  const load=bE?iN/C.IbM:0;
   if(bE&&!sF&&S.manAt<0){const dv=M.vm-1;if(Math.abs(dv)>.0125){S.tapT+=dt;if(S.tapT>3){S.tapT=0;const nt=clamp(S.tap+(dv<0?1:-1),-16,16);if(nt!==S.tap){S.tap=nt;log('El OLTC pasa al tap '+(nt>0?'+':'')+nt+' para corregir la tensión de la barra');}}}else S.tapT=0;}
   if(!S.fan&&load>.65&&!sF){S.fan=true;log('La carga pasó del 65 %: arrancan los ventiladores (ONAF)');}
   else if(S.fan&&load<.58&&!sF){S.fan=false;log('La carga bajó: se apagan los ventiladores (ONAN)');}
@@ -151,11 +169,11 @@ function createModel(P){
   // texto de la fase
   let ph='Operación normal';
   if(S.manAt>=0)ph=P.man?'Maniobra: aislando el transformador':'Maniobra: devolviendo el transformador al servicio';
-  else if(S.openAt>=0)ph=(S.code==='87T'?'87T operó: abriendo 52-T y 52-B':'Relé '+S.code+' operó: abriendo 52-A1');
+  else if(S.openAt>=0)ph=(S.code==='87T'?'87T operó: abriendo 52-T y 52-B':'Relé '+S.code+' operó: abriendo el '+BK);
   else if(fFlow&&S.undet)ph='Falla sin detectar: la corriente no alcanza el arranque';
   else if(fFlow||M.arc)ph='Falla: '+(S.fault===1?'cortocircuito trifásico':S.fault===2?'falla a tierra':'arco en el transformador')+' · '+fmt(S.fault>=3?M.ih:M.i1,2)+' kA';
-  else if(S.recAt>=0)ph='Alimentador 1 abierto · recierre en '+fmt(Math.max(0,S.recAt-t),1)+' s';
-  else if(S.lock)ph=S.fault>=3?'Bloqueo 86T: transformador fuera de servicio':'Bloqueo: alimentador 1 fuera por falla permanente';
+  else if(S.recAt>=0)ph=FU+' abierto · recierre en '+fmt(Math.max(0,S.recAt-t),1)+' s';
+  else if(S.lock)ph=S.fault>=3?'Bloqueo 86T: transformador fuera de servicio':'Bloqueo: '+FT+' fuera por falla permanente';
   else if(P.man&&!tE)ph='Transformador aislado y aterrizado';
   else if(S.storm)ph=P.pr?'Tormenta: los pararrayos protegen la entrada':'Tormenta sin pararrayos';
   else if(t-S.inT<1.5)ph='Energizando: corriente de magnetización';
@@ -193,7 +211,7 @@ Engine.register({
   scc:{label:'Potencia de cortocircuito de la red',unit:'MVA',min:300,max:10000,step:100,hint:'Qué tan fuerte es la red que alimenta',help:'Dato que entrega el operador de la red'},
   carga:{label:'Carga',unit:'%',min:0,max:130,step:1,hint:'Sobre 65 % arrancan los ventiladores',help:'Porcentaje de la capacidad del transformador'},
   fp:{label:'Factor de potencia',unit:'',min:.7,max:1,step:.01,dp:2,hint:'Más bajo = más caída de tensión',help:'Típico: 0,85 a 0,95'},
-  n:{label:'Alimentadores',unit:'',min:1,max:6,step:1,hint:'Salidas de media tensión',help:'De 1 a 6 salidas'},
+  n:{label:'Alimentadores',unit:'',min:1,max:NMAX,step:1,hint:'Salidas de media tensión',help:'De 1 a '+NMAX+' salidas'},
   pick51:{label:'Arranque del relé 51',unit:'A',min:100,max:1200,step:10,hint:'Sobre la carga máxima del alimentador',help:'La tierra (51N) usa el 30 % de este valor'},
   pick50:{label:'Ajuste instantáneo 50',unit:'A',min:1000,max:20000,step:100,hint:'Arriba de esto dispara sin retardo',help:'La tierra (50N) usa el 50 % de este valor'},
   tms:{label:'Dial de tiempo (TMS)',unit:'',min:.05,max:1,step:.01,dp:2,hint:'Curva IEC normal inversa',help:'Más alto = disparo más lento'},
@@ -228,7 +246,7 @@ Engine.register({
  createModel,
  record:{i1:m=>m.i1,i2:m=>m.i2,ih:m=>m.ih,vh:m=>m.vh,vm:m=>m.vm},
  charts:[
-  {title:'Corrientes',sub:'kA eficaces · alimentador 1, alimentador 2 y transformador del lado de alta',min:.4,dp:2,series:[{k:'i1',name:'Alim. 1',color:'var(--red)',w:2.4},{k:'i2',name:'Alim. 2',color:'var(--blue)',w:1.6,dash:[5,4]},{k:'ih',name:'Transf. AT',color:'var(--warn)',w:1.8}]},
+  {title:'Corrientes',sub:'kA eficaces · '+FT+', la salida siguiente y el transformador del lado de alta',min:.4,dp:2,series:[{k:'i1',name:TP.names&&TP.names[FJ]?FN:'Alim. '+(FJ+1),color:'var(--red)',w:2.4},{k:'i2',name:FJ2>=0&&TP.names&&TP.names[FJ2]?TP.names[FJ2]:'Alim. '+(FJ2+1),color:'var(--blue)',w:1.6,dash:[5,4]},{k:'ih',name:'Transf. AT',color:'var(--warn)',w:1.8}]},
   {title:'Tensiones',sub:'por unidad · 1 = tensión nominal · el rayo se muestra ensanchado en el tiempo',min:1.3,dp:1,series:[{k:'vh',name:'Barra AT',color:'var(--mint)',w:2},{k:'vm',name:'Barra MT',color:'var(--pink)',w:2.2}]}
  ],
  figures:(o,P)=>[

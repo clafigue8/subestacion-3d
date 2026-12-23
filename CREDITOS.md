@@ -8,7 +8,7 @@ Subestación eléctrica 3D, prototipo educativo. Última revisión: 23 de diciem
 |---|---|---|---|
 | three.js r128 | Motor de render 3D (se carga desde cdnjs, no se modifica) | MIT, © 2010-2021 three.js authors | https://github.com/mrdoob/three.js |
 | pdf.js 3.11.174 (Mozilla) | Leer y dibujar el PDF del unifilar que carga el usuario. Se descarga de cdnjs solo al abrir un PDF, no se modifica | Apache License 2.0 | https://github.com/mozilla/pdf.js |
-| Tesseract.js 5.1.1 y datos de idioma español | Leer el texto de una imagen del unifilar (OCR). Se descarga solo al tocar "Leer el texto de la imagen", no se modifica | Apache License 2.0 | https://github.com/naptha/tesseract.js |
+| Tesseract.js 5.1.1 y datos de idioma español | Leer el texto de una imagen del unifilar (OCR). Se descarga solo al cargar una imagen o un PDF escaneado, no se modifica | Apache License 2.0 | https://github.com/naptha/tesseract.js |
 | Inter e Inter Tight | Tipografías de la interfaz | SIL Open Font License 1.1 | https://rsms.me/inter |
 
 Las licencias MIT y Apache 2.0 permiten uso comercial, modificación y distribución, siempre que se conserve el aviso de copyright. La OFL permite usar las fuentes en productos comerciales; lo único que no permite es vender las fuentes por sí solas.

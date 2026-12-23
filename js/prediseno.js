@@ -58,6 +58,17 @@ function items(P){
   it('Media tensión y alimentadores','mt-tie89','Seccionadores del enlace de barras',`Um ${fk(umM)} kV · ${inM} A`,2,'juego');}
  if(TP.cap){it('Media tensión y alimentadores','cap-bc','Banco de capacitores en estrella con su estructura',`${TP.capMvar||'Mvar a definir'} · ${kv(Vm)} · con fusibles por unidad y protección de desbalance`,1,'juego');
   it('Media tensión y alimentadores','cap-52','Interruptor o reconectador del banco de capacitores',`Um ${fk(umM)} kV · apto para maniobra de capacitores`,1,'pza');}
+ if(TP.trf){const ns=TP.split?2:1;
+  it('Media tensión y alimentadores','tr-bar','Barra de transferencia con aisladores de soporte',`${kv(Vm)} · ≥ ${inM} A${ns===2?' · una por cada barra principal':''}`,ns,'juego');
+  it('Media tensión y alimentadores','tr-52','Interruptor de transferencia',`Um ${fk(umM)} kV · ${inM} A · ${fk(icM)} kA`,ns,'pza');
+  it('Media tensión y alimentadores','tr-89','Seccionadores del interruptor de transferencia',`Um ${fk(umM)} kV · ${inM} A`,2*ns,'juego');
+  it('Media tensión y alimentadores','tr-byp','Seccionador de by-pass de cada alimentador (25)',`Um ${fk(umM)} kV · ${inF} A`,n,'juego');}
+ if(TP.gen&&TP.gen.mw>0){const inG=up(IN,1.25*TP.gen.mw*1000/(Math.sqrt(3)*Vm*.85));
+  it('Media tensión y alimentadores','gen-52','Interruptor de conexión del generador',`Generador ${TP.gen.name||''} de ${fk(TP.gen.mw)} MW · Um ${fk(umM)} kV · ${inG} A · ${fk(icM)} kA`,1,'pza');
+  it('Media tensión y alimentadores','gen-89','Seccionador de la bahía del generador',`Um ${fk(umM)} kV · ${inG} A`,1,'juego');
+  it('Protección, control y medición','gen-pr','Relé de protección de interconexión del generador','Con funciones de tensión, frecuencia y sobrecorriente direccional según la empresa eléctrica',1,'pza');}
+ (TP.aux||[]).forEach((a,k)=>{it('Servicio propio','sp-tr'+(k+1),'Transformador de servicio propio'+((TP.aux||[]).length>1?' '+(k+1):''),a.spec||`Primario ${kv(Vm)} · secundario y kVA a definir`,1,'juego');
+  it('Servicio propio','sp-fu'+(k+1),'Cortacircuitos fusible del servicio propio'+((TP.aux||[]).length>1?' '+(k+1):''),`Um ${fk(umM)} kV · fusible según el transformador`,3,'pza');});
  if(rec){
   it('Media tensión y alimentadores','al-rec','Reconectador trifásico con control electrónico',`Um ${fk(umM)} kV · ${up(IN,Math.max(630,1.5*P.pick51))} A · ${fk(icM)} kA · 50/51/50N/51N/79`,n,'pza');
   it('Media tensión y alimentadores','al-byp','Juego de seccionadores de by-pass del reconectador',`Um ${fk(umM)} kV`,n,'juego');

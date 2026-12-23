@@ -17,6 +17,19 @@ SUB.scene=function(T,root,U){
  // topología: 1 o 2 líneas, 1 o 2 transformadores, barra simple o partida, banco de capacitores
  const TP=SUB.TOP||{},nT=TP.nT===2?2:1,nL=TP.nL===2?2:1,SPLIT=!!TP.split&&nT===2,CAP=!!TP.cap;
  const TZ=nT===2?[-.95,.95]:[0],LZ=nL===2?[-.95,.95]:nT===2?[-.95]:[0],T0=TZ[0];
+ // desde un unifilar: hasta 12 salidas, barras de transferencia, generador, servicio propio y equipo fuera de servicio
+ const NF=Math.max(6,Math.min(12,TP.nF||6)),TRF=!!TP.trf,N1=SPLIT?Math.max(0,Math.min(NF,TP.n1==null?Math.ceil(NF/2):TP.n1)):NF;
+ const NAMES=TP.names||[],OOS=new Set(TP.oos||[]),OOST=TP.oosT||[],GEN=TP.gen&&TP.gen.mw>0?TP.gen:null,AUX=(TP.aux||[]).slice(0,2),TN=TP.tn||[],BN=TP.bn||[];
+ const FJ=SUB.FJ||0;
+ // cada barra reparte sus bahías: alimentadores y, si hay transferencia, el enlace a la barra de transferencia
+ const R1=[],R2=[];
+ if(SPLIT){if(TRF)R1.push({t:0});for(let j=0;j<N1;j++)R1.push({j});for(let j=N1;j<NF;j++)R2.push({j});if(TRF)R2.push({t:1});}
+ else{if(TRF)R1.push({t:0});for(let j=0;j<NF;j++)R1.push({j});}
+ const LEG=SPLIT?Math.max(R1.length,R2.length)<=3:R1.length<=6,ZM=LEG?1.5:1.8,G0=SPLIT&&!LEG?.2:0;
+ const SLOTS=[],RANGES=[],COLS=new Set();
+ const place=(L,a,b)=>{const k=L.length;if(!k)return;const p=(b-a)/k;RANGES.push([a,b,L]);for(let i=0;i<=k;i++)COLS.add(+(a+p*i).toFixed(3));L.forEach((q,i)=>{q.z=a+p*(i+.5);q.p=p;SLOTS.push(q);});};
+ if(SPLIT){place(R1,-ZM,-G0);place(R2,G0,ZM);}else place(R1,-ZM,ZM);
+ const nm=j=>NAMES[j]||('Alimentador '+(j+1));
 
  /* ---------- luz de día, sombras, cielo y entorno ---------- */
  let key=null;
@@ -64,12 +77,13 @@ SUB.scene=function(T,root,U){
   core:std(0x4d545b,.7,.45,{clippingPlanes:CL,side:T.DoubleSide}),
   wlv:std(0xb06b35,.85,.32,{clippingPlanes:CL,side:T.DoubleSide}),
   whv:std(0xc6a66f,.05,.75,{clippingPlanes:CL,side:T.DoubleSide}),
-  oil:std(0x8a6a1e,.1,.4,{clippingPlanes:CL,side:T.DoubleSide})
+  oil:std(0x8a6a1e,.1,.4,{clippingPlanes:CL,side:T.DoubleSide}),
+  gen:std(0x7d8c82,.35,.5),oos:new T.MeshBasicMaterial({color:col(0xff4d3d)})
  };
  MAT.galvd=MAT.galv.clone();
  ['tank','core','wlv','whv','oil'].forEach(k=>{const m=MAT[k];m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n if(!gl_FrontFacing) diffuseColor.rgb*=.35;');};m.customProgramCacheKey=()=>'sub-back';});
  const condBase=std(0x8a9095,.75,.45);
- const CIR=['hv','mv','f0','f1','f2','f3','f4','f5'];
+ const CIR=['hv','mv','g'].concat([...Array(NF)].map((_,j)=>'f'+j));
  CIR.forEach(c=>{MAT['c_'+c]=condBase.clone();MAT['c_'+c].emissive=col(0xffb347);MAT['c_'+c].emissiveIntensity=0;});
  const arrMat=MAT.poly.clone();arrMat.emissive=col(0x9fd0ff);arrMat.emissiveIntensity=0;MAT.arrHV=arrMat;
 
@@ -154,8 +168,8 @@ SUB.scene=function(T,root,U){
    cyl('equipos','alu',x,.625,z,.021,.04,f,16);box('equipos','alu',x-.035,.632,z,.03,.014,.012,f);box('equipos','alu',x+.035,.632,z,.03,.014,.012,f);
    terms.push([V(x-.05,.632,z),V(x+.05,.632,z)]);});
   anim.flashPos[id]=zs.map(z=>V(x,.56,z));return terms;}
- function deadTank(id,x,zs,f){// interruptor de tanque muerto de media tensión con TC de boquilla
-  const zc=(zs[0]+zs[2])/2,L=zs[2]-zs[0]+.12;
+ function deadTank(id,x,zs,f,ext){// interruptor de tanque muerto de media tensión con TC de boquilla
+  const zc=(zs[0]+zs[2])/2,L=zs[2]-zs[0]+(ext==null?.12:ext);
   [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>{footing(x+a*.06,zc+b*L*.4,.035,f);cyl('estructuras','galv',x+a*.06,.08,zc+b*L*.4,.006,.16,f,8);});
   box('equipos','cab',x,.205,zc,.15,.09,L,f);cyl('equipos','cab',x,.25,zc,.075,L,f,20,PI/2);
   box('equipos','cab',x+.1,.15,zc,.05,.12,.12,f);lamps(id,x+.126,.18,zc,'z',f);
@@ -190,7 +204,7 @@ SUB.scene=function(T,root,U){
   cyl('obra','galv',x+.3,.43,z+.12,.004,.2,null,6);}
 
  /* ---------- mástiles de blindaje ---------- */
- const MASTS=nT===2?[V(-.95,0,-1.85),V(2.75,0,-1.8),V(-2.55,0,1.9),V(.05,0,0)]:[V(-.95,0,-1.35),V(2.75,0,-1.8),V(-2.4,0,1.75)];
+ const MASTS=nT===2?[V(-.95,0,-1.85),LEG?V(2.75,0,-1.8):V(2.88,0,-1.97),V(-2.55,0,1.9),V(.05,0,0)]:[V(-.95,0,-1.35),LEG?V(2.75,0,-1.8):V(2.88,0,-1.97),V(-2.4,0,1.75)];
  MASTS.forEach(p=>{footing(p.x,p.z,.1);lattice(V(p.x,0,p.z),V(p.x,1.5,p.z),.09,'estructuras');cyl('estructuras','galv',p.x,1.62,p.z,.005,.24,null,6);});
 
  /* ---------- línea de entrada y pórtico de AT ---------- */
@@ -261,28 +275,28 @@ SUB.scene=function(T,root,U){
  const MAIN=TZ.map((tz,k)=>{const zs=MVZ.map(z=>z+tz),sx=k?String(k+1):'';return{zs,brB:deadTank('B'+sx,.53,zs),dB:disconnect('B'+sx,.8,zs,.22,.55,null,false)};});
  const BX=[1.15,1.25,1.35],BY=.42;
  // estructura de la barra
- [-1.55,-.78,0,.78,1.55].forEach(z=>{[1.08,1.42].forEach(x=>{footing(x,z,.05);cyl('estructuras','galv',x,.15,z,.008,.3,null,8);});box('estructuras','galv',1.25,.305,z,.4,.018,.03);
+ [-1,-.5,0,.5,1].map(u=>u*(ZM+.05)).forEach(z=>{[1.08,1.42].forEach(x=>{footing(x,z,.05);cyl('estructuras','galv',x,.15,z,.008,.3,null,8);});box('estructuras','galv',1.25,.305,z,.4,.018,.03);
   BX.forEach(x=>ins('equipos','porc',x,.314,z,.1,.007,.014,7));});
  if(SPLIT){// barra partida: dos secciones y un interruptor de enlace en el centro
-  BX.forEach(x=>{cyl('equipos','alu',x,BY,-.895,.0075,1.41,null,12,PI/2,0);cyl('equipos','alu',x,BY,.895,.0075,1.41,null,12,PI/2,0);});
+  const sl=ZM-.09,sc=(ZM+.29)/2;BX.forEach(x=>{cyl('equipos','alu',x,BY,-sc,.0075,sl,null,12,PI/2,0);cyl('equipos','alu',x,BY,sc,.0075,sl,null,12,PI/2,0);});
   box('equipos','cab',1.25,.2,0,.34,.11,.11);box('equipos','cab',1.25,.262,0,.3,.014,.13);lamps('E',1.43,.22,0,'z');
   BX.forEach(x=>{ins('equipos','porc',x,.262,-.07,.11,.008,.015,7);ins('equipos','porc',x,.262,.07,.11,.008,.015,7);
    seg(V(x,.372,-.07),V(x,BY,-.19),.0035,'conductores','alu',null,5);seg(V(x,.372,.07),V(x,BY,.19),.0035,'conductores','alu',null,5);});}
- else BX.forEach(x=>cyl('equipos','alu',x,BY,0,.0075,3.2,null,12,PI/2,0));
+ else BX.forEach(x=>cyl('equipos','alu',x,BY,0,.0075,2*(ZM+.1),null,12,PI/2,0));
  if(CAP){// banco de capacitores en estrella con su estructura, junto a la barra
-  const cx=1.98,cz=1.78;
+  const cx=LEG?1.98:.45,cz=LEG?1.78:1.62;
   [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>{footing(cx+a*.16,cz+b*.1,.04);cyl('estructuras','galv',cx+a*.16,.12,cz+b*.1,.008,.24,null,8);});
   [.12,.24].forEach(y=>box('estructuras','galv',cx,y,cz,.36,.014,.24));
   for(let r=0;r<3;r++)for(let c=0;c<4;c++)[.13,.25].forEach(y=>{const x=cx-.12+c*.08,z=cz-.07+r*.07;box('equipos','cab',x,y+.045,z,.05,.07,.03);ins('equipos','porc',x,y+.08,z,.035,.004,.008,3);});
-  BX.forEach((x,i)=>seg(V(x,BY,1.58),V(cx-.18+i*.04,.36,cz-.1),.0035,'conductores','alu',null,5));
+  BX.forEach((x,i)=>LEG?seg(V(x,BY,1.58),V(cx-.18+i*.04,.36,cz-.1),.0035,'conductores','alu',null,5):hang(V(x,BY,ZM-.02-i*.04),V(cx+.18,.36,cz-.08+i*.08),.03,'mv',null));
   ins('equipos','porc',cx+.2,.012,cz+.14,.14,.008,.016,8);}
 
  // pórtico de salidas
- const OX=2.52,FZs=[-1.25,-.75,-.25,.25,.75,1.25];
- [-1.5,-1.0,-.5,0,.5,1.0,1.5].forEach(z=>{footing(OX,z,.07);lattice(V(OX,0,z),V(OX,.78,z),.06,'estructuras');});
- lattice(V(OX,.75,-1.52),V(OX,.75,1.52),.05,'estructuras');
+ const OX=2.52,FSL=SLOTS.filter(q=>q.j!=null);
+ COLS.forEach(z=>{footing(OX,z,.07);lattice(V(OX,0,z),V(OX,.78,z),.06,'estructuras');});
+ lattice(V(OX,.75,-(ZM+.02)),V(OX,.75,ZM+.02),.05,'estructuras');
  // poste de la red de distribución afuera
- FZs.forEach(z=>{cyl('base','conc',3.75,.47,z,.012,.94,null,10);box('base','wood',3.75,.86,z,.02,.02,.32);});
+ FSL.forEach(q=>{cyl('base','conc',3.75,.47,q.z,.012,.94,null,10);box('base','wood',3.75,.86,q.z,.02,.02,Math.min(.32,q.p*.9));});
 
  /* ---------- conexiones de AT (por fase) ---------- */
  BAY.forEach((b,k)=>{const M_=MAIN[k],hb=HVB[k],lb=LVB[k],li=LZ.indexOf(b.tz);
@@ -299,9 +313,9 @@ SUB.scene=function(T,root,U){
 
  /* ---------- alimentadores ---------- */
  const feeders=[];
- FZs.forEach((zf,j)=>{const zs=[zf-.08,zf,zf+.08],cir='f'+j;
+ FSL.forEach(q=>{const zf=q.z,j=q.j,PS=Math.min(.08,q.p*.27),zs=[zf-PS,zf,zf+PS],cir='f'+j;
   const d=disconnect('f'+j,1.62,zs,.2,.55,j,false);
-  const b=deadTank('f'+j,2.0,zs,j);
+  const b=deadTank('f'+j,2.0,zs,j,Math.min(.12,q.p-2*PS-.035));
   const outs=zs.map((z,i)=>{ins('equipos','porc',OX,.778,z,.07,.007,.014,5,j);return V(OX,.85,z);});
   zs.forEach((z,i)=>{const bp=V(BX[i],BY,z);through(cir,i,V(BX[i],BY,MVZ[i]+(SPLIT?(z<0?TZ[0]:TZ[TZ.length-1]):TZ.length>1?TZ[z<0?0:1]:0)),bp);
    hang(bp,d.terms[i][0],.02,cir,i,j);through(cir,i,d.terms[i][0],d.terms[i][1]);hang(d.terms[i][1],b[i][0],.02,cir,i,j);through(cir,i,b[i][0],b[i][1]);
@@ -309,7 +323,48 @@ SUB.scene=function(T,root,U){
    // pararrayos de salida en el pórtico
    ins('equipos','poly',OX+.05,.72,z,.06,.006,.012,5,j);
    hang(outs[i],V(3.75,.9,z),.06,cir,i,j);hang(V(3.75,.9,z),V(7.5,.9,z),.12,cir,i,j);});
-  feeders.push({z:zf,zs});});
+  feeders[j]={z:zf,zs,p:q.p};});
+
+ /* ---------- barras de transferencia con by-pass ---------- */
+ const TBX=[OX+.07,OX+.13,OX+.19],TY=1.0;
+ if(TRF){
+  RANGES.forEach(([a,b])=>{const ps=[];for(let z=a;z<=b+1e-6;z+=(b-a)/Math.max(1,Math.round((b-a)/.45)))ps.push(z);
+   ps.forEach(z=>{footing(OX+.13,z,.05);cyl('estructuras','galv',OX+.13,(TY-.05)/2,z,.008,TY-.05,null,8);box('estructuras','galv',OX+.13,TY-.05,z,.2,.014,.03);
+    TBX.forEach(x=>ins('equipos','porc',x,TY-.043,z,.07,.005,.01,5));});
+   TBX.forEach(x=>cyl('equipos','alu',x,TY+.03,(a+b)/2,.006,b-a,null,10,PI/2,0));});
+  // by-pass de cada salida: cuchilla abierta entre la barra de transferencia y la línea de salida
+  feeders.forEach((fd,j)=>{if(!fd)return;fd.zs.forEach((z,i)=>{const x=TBX[i];ins('equipos','porc',x,TY+.025,z,.06,.004,.009,4,j,PI);
+   seg(V(x,TY-.04,z),V(x+.05,TY-.1,z),.003,'equipos','alu',j);box('equipos','alu',x,.885,z,.012,.01,.012,j);});});
+  // interruptor que une cada barra principal con su barra de transferencia
+  SLOTS.filter(q=>q.t!=null).forEach(q=>{const PS=Math.min(.08,q.p*.27),zs=[q.z-PS,q.z,q.z+PS],id='tt'+q.t;
+   const d=disconnect(id,1.62,zs,.2,.55,null,false),b=deadTank(id,2.0,zs,null,Math.min(.12,q.p-2*PS-.035));
+   zs.forEach((z,i)=>{hang(V(BX[i],BY,z),d.terms[i][0],.02,'mv',null);hang(d.terms[i][1],b[i][0],.02,'mv',null);hang(b[i][1],V(TBX[i],TY+.03,z),.04,'mv',null);});});}
+
+ /* ---------- generador conectado a la barra ---------- */
+ if(GEN){const UX=.33,GZ=nT===2?((GEN.bus||1)===2?.45:-.45):-.72,zs=[GZ-.08,GZ,GZ+.08];
+  box('obra','conc',UX,.012,GZ,.52,.025,.27);box('equipos','gen',UX,.13,GZ,.44,.2,.2);box('equipos','dark',UX,.236,GZ,.452,.012,.212);
+  box('equipos','dark',UX-.222,.13,GZ,.004,.16,.16);[-.12,0,.12].forEach(dx=>box('equipos','door',UX+dx,.12,GZ-.101,.09,.15,.003));
+  cyl('equipos','dark',UX+.02,.262,GZ+.05,.022,.17,null,12,0,PI/2);cyl('equipos','galv',UX+.12,.31,GZ+.05,.014,.1,null,10);
+  box('equipos','cab',UX+.235,.17,GZ,.03,.09,.12);
+  const gb=deadTank('G',.8,zs);
+  zs.forEach((z,i)=>{const a=V(UX+.25,.2,z);through('g',i,a,a);hang(a,gb[i][0],.02,'g',i);through('g',i,gb[i][0],gb[i][1]);hang(gb[i][1],V(BX[i],BY,z),.03,'g',i);});}
+
+ /* ---------- transformadores de servicio propio ---------- */
+ AUX.forEach((ax,k)=>{const bus=ax.bus||(k+1),sg=bus===2?1:-1,x=.74,z=sg*(LEG?1.62:1.78);
+  [-.1,.1].forEach(dz=>{footing(x,z+dz,.04);cyl('estructuras','galv',x,.2,z+dz,.007,.4,null,8);});
+  box('estructuras','galv',x,.165,z,.09,.012,.25);
+  [-.07,0,.07].forEach(dz=>{cyl('equipos','paint',x,.21,z+dz,.026,.075,null,14);cyl('equipos','dark',x,.25,z+dz,.028,.006,null,14);ins('equipos','porc',x-.01,.253,z+dz,.035,.004,.008,3);});
+  box('estructuras','galv',x,.36,z,.02,.012,.3);
+  [-.1,0,.1].forEach((dz,i)=>{ins('equipos','porc',x,.366,z+dz,.05,.005,.01,4);cyl('equipos','dark',x+.02,.395,z+dz,.006,.06,null,8,0,.4);
+   hang(V(BX[i],BY,sg*(ZM+.04-i*.03)),V(x+.03,.43,z+dz),.03,'mv',null);});});
+
+ /* ---------- equipo fuera de servicio: recuadro punteado como en el diagrama ---------- */
+ const frame=(z,p,f)=>{const x0=1.45,x1=2.62,z0=z-p*.47,z1=z+p*.47,d=.05;
+  for(let x=x0;x<x1;x+=d*1.7){box('equipos','oos',x+d/2,.02,z0,d,.006,.008,f);box('equipos','oos',x+d/2,.02,z1,d,.006,.008,f);}
+  for(let zz=z0;zz<z1;zz+=d*1.7){box('equipos','oos',x0,.02,zz+d/2,.008,.006,d,f);box('equipos','oos',x1,.02,zz+d/2,.008,.006,d,f);}
+  box('equipos','oos',x0+.02,.09,z,.004,.05,Math.min(.1,p*.4),f);cyl('estructuras','galv',x0+.02,.04,z,.004,.08,f,6);};
+ feeders.forEach((fd,j)=>{if(fd&&OOS.has(j))frame(fd.z,fd.p,j);});
+ SLOTS.filter(q=>q.t!=null&&OOST[q.t]).forEach(q=>frame(q.z,q.p,null));
 
  /* ---------- malla de puesta a tierra ---------- */
  const gridMeshes=[];
@@ -333,7 +388,7 @@ SUB.scene=function(T,root,U){
 
  /* ---------- partículas del flujo de potencia ---------- */
  const PATHS=[];
- CIR.forEach(c=>paths[c].forEach((p,ph)=>{if(p.length<2)return;const cum=[0];for(let i=1;i<p.length;i++)cum.push(cum[i-1]+p[i].distanceTo(p[i-1]));PATHS.push({c,ph,p,cum,L:cum[cum.length-1],f:c[0]==='f'?+c[1]:-1});}));
+ CIR.forEach(c=>paths[c].forEach((p,ph)=>{if(p.length<2)return;const cum=[0];for(let i=1;i<p.length;i++)cum.push(cum[i-1]+p[i].distanceTo(p[i-1]));PATHS.push({c,ph,p,cum,L:cum[cum.length-1],f:c[0]==='f'?+c.slice(1):-1});}));
  const NPP=18,NP=PATHS.length*NPP;
  const dotMat=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
  const dots=new T.InstancedMesh(new T.SphereGeometry(.0065,8,6),dotMat,NP);dots.frustumCulled=false;root.add(dots);
@@ -355,20 +410,31 @@ SUB.scene=function(T,root,U){
   for(let i=1;i<=n;i++){const q=a.clone().lerp(b,i/n);if(i<n)q.add(V((R()-.5)*amp,(R()-.5)*amp*.6,(R()-.5)*amp));p.set([prev.x,prev.y,prev.z,q.x,q.y,q.z],k*6);k++;prev=q;}return k;}
 
  /* ---------- etiquetas ---------- */
- const L=(t,p,c,fo,z,eq)=>{labels.push([t,p,c,fo,z]);eqOf.push(eq);};
+ // con un patio grande, copiado de un unifilar, se quitan las etiquetas genéricas para que no se encimen;
+ // esos equipos se siguen explicando al tocarlos en el unifilar del panel
+ const BUSY=!!(GEN||TRF||AUX.length||(SPLIT&&(TP.nF||NF)>6)),SKIP=new Set(['pararrayos','tp','tc','blindaje','malla','seccionador','servicio']);
+ const L=(t,p,c,fo,z,eq)=>{if(BUSY&&SKIP.has(eq))return;labels.push([t,p,c,fo,z]);eqOf.push(eq);};
  L('Línea AT',[-3.2,1.55,LZ[0]],'o',[-2.9,1.0,LZ[0]],.22,'linea');
  L('Pararrayos',[-2.55,.62,-.45+T0],'d',[-2.5,.35,-.15+T0],.1,'pararrayos');
  L('TP',[-2.27,.75,.45+T0],'d',[-2.27,.42,.2+T0],.1,'tp');
  L('Seccionador',[-1.92,.66,-.5+T0],'d',[-1.92,.42,-.2+T0],.11,'seccionador');
  L('Interruptor AT',[-1.45,.86,.45+T0],'o',[-1.45,.45,.1+T0],.12,'interruptor');
  L('TC',[-1.05,.75,-.48+T0],'d',[-1.05,.45,-.2+T0],.1,'tc');
- L(nT===2?'Transformador 1':'Transformador',[0,.9,-.6+T0],'o',[0,.35,0+T0],.18,'transformador');
- L('Barra MT',[1.25,.62,-1.7],'d',[1.25,.4,-1.1],.14,'barra');
- L('Alimentador 1',[2.0,.62,-1.55],'o',[2.0,.4,-1.25],.12,'alimentador');
+ L(TN[0]?TN[0]+(BUSY?'':' · transformador'):nT===2?'Transformador 1':'Transformador',[0,.9,-.6+T0],'o',[0,.35,0+T0],.18,'transformador');
+ L(BN[0]?'Barra '+BN[0]:'Barra MT',[1.25,.62,-ZM-.2],'d',[1.25,.4,-ZM+.4],.14,'barra');
+ if(SPLIT&&BN[1])L('Barra '+BN[1],[1.25,.62,ZM+.2],'d',[1.25,.4,ZM-.4],.14,'barra');
+ // solo la primera y la última salida de cada barra, para que las etiquetas no se encimen
+ const ENDS=new Set([0,N1-1,N1,(TP.nF||NF)-1]);
+ if(NAMES.length)FSL.forEach(q=>{if(q.j<(TP.nF||NF)&&ENDS.has(q.j)&&!OOS.has(q.j))L(nm(q.j),[3.75,1.08,q.z],'',[3.75,.92,q.z],.08,'alimentador');});
+ else{const q0=FSL[0];L('Alimentador 1',[2.0,.62,q0.z-.3],'o',[2.0,.4,q0.z],.12,'alimentador');}
+ if(TRF)L('Barra de transferencia',[OX+.13,1.22,-ZM+.25],'o',[OX+.13,TY+.03,-ZM+.25],.12,'transferencia');
+ if(GEN)L((BUSY?(GEN.name||'Generador')+' · ':(GEN.name?GEN.name+' · ':'')+'Generador ')+String(GEN.mw).replace('.',',')+' MW',[.33,.55,nT===2?((GEN.bus||1)===2?.45:-.45):-.72],'o',[.33,.24,nT===2?((GEN.bus||1)===2?.45:-.45):-.72],.12,'generador');
+ AUX.forEach((ax,k)=>{const sg=(ax.bus||(k+1))===2?1:-1,z=sg*(LEG?1.62:1.78);L('Servicio propio',[.74,.62,z],'',[.74,.42,z],.1,'servicio');});
+ feeders.forEach((fd,j)=>{if(fd&&OOS.has(j)&&j<(TP.nF||NF))L(nm(j)+' · fuera',[1.5,.3,fd.z],'',[1.47,.12,fd.z],.08,'fuera');});
  L('Malla de tierra',[.6,.12,-1.9],'',[.6,.05,-1.4],.25,'malla');
  L('Caseta de control',[-1.7,.6,nT===2?1.66:1.42],'',[-1.7,.2,nT===2?1.66:1.42],.18,'caseta');
  L('Blindaje',[-.95,1.72,nT===2?-1.85:-1.35],'',[-.95,1.0,nT===2?-1.85:-1.35],.28,'blindaje');
- if(nT===2)L('Transformador 2',[0,.9,TZ[1]+.6],'o',[0,.35,TZ[1]],.18,'transformador');
+ if(nT===2)L(TN[1]?TN[1]+(BUSY?'':' · transformador'):'Transformador 2',[0,.9,TZ[1]+.6],'o',[0,.35,TZ[1]],.18,'transformador');
  if(SPLIT)L('Enlace de barras',[1.25,.55,.35],'o',[1.25,.25,0],.12,'enlace');
  if(CAP)L('Banco de capacitores',[1.98,.62,1.78],'',[1.98,.25,1.78],.14,'capacitor');
  SUB.labelEq=eqOf;
@@ -410,17 +476,17 @@ SUB.scene=function(T,root,U){
    if(C.n!==nVis){nVis=C.n;vis();}
    // seccionadores: giran 90° al abrir
    const step=Math.min(1,dt*1.6);
-   for(const id in anim.blades){const b=anim.blades[id],tg=(id==='L'?S.dsc.L:id==='T'?S.dsc.T:id==='B'?S.dsc.B:1)?0:1;
+   for(const id in anim.blades){const b=anim.blades[id],tg=(id==='L'?S.dsc.L:id==='T'?S.dsc.T:id==='B'?S.dsc.B:id[0]==='f'?!OOS.has(+id.slice(1)):id[0]==='t'?!OOST[+id.slice(2)]:1)?0:1;
     b.a+=clamp(tg-b.a,-step,step);b.piv.forEach(g=>g.rotation.y=b.a*PI/2*.98);
     if(b.gnd.length){const gt=id==='T'&&S.dsc.TT?1:0;b.g+=clamp(gt-b.g,-step,step);b.gnd.forEach(g=>g.rotation.z=-PI/2+.05+b.g*(PI/2-.05));}}
    // lámparas: rojo = cerrado, verde = abierto
-   for(const id in anim.lamps){const l=anim.lamps[id],c=id==='T'?S.brk.T:id==='B'?S.brk.B:id[0]==='f'?S.brk.f[+id.slice(1)]:1;
+   for(const id in anim.lamps){const l=anim.lamps[id],c=id==='T'?S.brk.T:id==='B'?S.brk.B:id[0]==='f'?S.brk.f[+id.slice(1)]:id[0]==='t'?0:1;
     l.r.material.color.setRGB(c?1:.18,c?.22:.05,c?.18:.05);l.g.material.color.setRGB(c?.04:.2,c?.15:1,c?.06:.36);}
    // ventiladores
    anim.fans.forEach((g,i)=>{g.userData.w=(g.userData.w||0)+((M.fans?28:0)-(g.userData.w||0))*Math.min(1,dt*.8);g.rotation.z+=g.userData.w*dt*(i%2?1:-1);});
    // conductores que brillan con la corriente
    const ld={hv:M.ih/Math.max(.01,C.IbH),mv:M.imv/Math.max(.01,C.IbM)};
-   for(let j=0;j<6;j++)ld['f'+j]=M.ifs[j]/Math.max(.01,C.IbM/C.n);
+   for(let j=0;j<NF;j++)ld['f'+j]=M.ifs[j]/Math.max(.01,C.IbM/C.n);ld.g=C.g?M.ig/Math.max(.01,C.g*C.IbM):0;
    const flick=.6+.4*Math.sin(performance.now()*.03);
    CIR.forEach(c=>{const m=MAT['c_'+c],x=ld[c]||0;if(x>3){m.emissive.copy(red);m.emissiveIntensity=.9*flick;}else{m.emissive.copy(hot);m.emissiveIntensity=Math.min(.5,x*.22);}});
    arrMat.emissiveIntensity=P.pr&&M.vh>1.25?Math.min(2.2,(M.vh-1)*1.6):0;
@@ -433,7 +499,7 @@ SUB.scene=function(T,root,U){
    dots.instanceMatrix.needsUpdate=true;if(dots.instanceColor)dots.instanceColor.needsUpdate=true;
    // arco eléctrico
    const A=M.arc;arcLine.visible=arcGlow.visible=arcCore.visible=false;pl.intensity=0;
-   if(A){const fz=feeders[0].zs,fl=.75+.25*Math.random();let p0,n=0;
+   if(A){const fz=(feeders[FJ]||feeders.find(Boolean)).zs,fl=.75+.25*Math.random();let p0,n=0;
     if(A.type===1){p0=V(4.6,.86,fz[1]);n=jag(arcGeo,V(4.6,.85,fz[0]),V(4.6,.85,fz[1]),7,.03);n=jag(arcGeo,V(4.6,.85,fz[1]),V(4.6,.85,fz[2]),7,.03,n);}
     else if(A.type===2){p0=V(4.6,.6,fz[0]);n=jag(arcGeo,V(4.6,.85,fz[0]),V(4.65,.02,fz[0]-.05),14,.06);}
     else if(A.type===3){p0=V(0,.25,T0);n=jag(arcGeo,V(-.02,.2,T0-.18),V(.03,.3,T0+.18),9,.05);}

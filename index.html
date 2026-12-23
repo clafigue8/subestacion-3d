@@ -177,10 +177,10 @@
     <details class="box dcan">
      <summary>Qué puede leer y qué no</summary>
      <ul>
-      <li><b>Lee bien:</b> el texto de un PDF hecho en computadora (AutoCAD, Visio, Word): tensiones en kV, potencia en MVA, impedancia en %, etiquetas como T1, 52-F3, Alimentador 4, Línea 1, enlace, capacitores, reconectador y relés como 87T o 50/51.</li>
-      <li><b>Lee con errores:</b> fotos, capturas y PDF escaneados. Se usa lectura de imágenes (OCR) y los textos pequeños, girados o a mano salen mal o no salen.</li>
-      <li><b>No reconoce:</b> los símbolos dibujados. Cuenta equipos por sus etiquetas y textos, no por los dibujos. Si el diagrama no trae etiquetas, ajusta los números en la revisión.</li>
-      <li><b>Lo que arma:</b> 1 o 2 líneas de entrada, 1 o 2 transformadores, barra simple o partida con enlace, de 1 a 12 alimentadores (el 3D dibuja hasta 6) y banco de capacitores. Las tensiones se ajustan a 69, 138 o 230 kV y a 13,8, 24,9 o 34,5 kV.</li>
+      <li><b>Lee bien:</b> el texto de un PDF hecho en computadora (AutoCAD, Visio, Word): tensiones en kV, potencia en MVA y MW, impedancia en %, nombres como T551, B205, L280, U1, códigos de enlace como 21B6, seccionadores de by-pass 25, servicio propio (13,8 kV/480 V, 3×100 kVA), capacitores y reconectadores.</li>
+      <li><b>Lee con errores:</b> fotos, capturas y PDF escaneados. La lectura de imágenes empieza sola al cargar, tarda de medio minuto a un par de minutos, y confunde letras como L, T o B con 1, o 13,2 con 3,2. Los textos pequeños, girados o a mano salen mal o no salen.</li>
+      <li><b>No reconoce:</b> los símbolos ni las líneas punteadas. Cuenta equipos por sus etiquetas, no por los dibujos, y no ve qué está fuera de servicio: eso lo marcas tú en la revisión.</li>
+      <li><b>Lo que arma:</b> 1 o 2 líneas de entrada, 1 o 2 transformadores de hasta 100 MVA, barra simple o dos barras con enlace, barras de transferencia, hasta 12 alimentadores, un generador, hasta 2 transformadores de servicio propio y un banco de capacitores. Las tensiones se ajustan a 69, 138 o 230 kV y a 13,8, 24,9 o 34,5 kV.</li>
      </ul>
     </details>
    </div>
@@ -197,9 +197,19 @@
       <label class="f"><span>Impedancia (%)</span><input id="dg_z" inputmode="decimal"></label>
       <label class="f"><span>Alimentadores</span><input id="dg_nF" type="number" min="1" max="12" step="1" inputmode="numeric"></label>
       <label class="f"><span>Equipo de cada alimentador</span><select id="dg_ali"><option value="int">Interruptor con relé</option><option value="rec">Reconectador</option></select></label>
-      <label class="ck" id="dg_splitL"><input type="checkbox" id="dg_split"> Barra partida con enlace (con 2 transformadores)</label>
+      <label class="f full"><span>Nombres de los alimentadores, separados por coma</span><input id="dg_names" placeholder="Por ejemplo L280, L281, L282" autocapitalize="characters" autocomplete="off"></label>
+      <label class="ck" id="dg_splitL"><input type="checkbox" id="dg_split"> Dos barras con enlace (con 2 transformadores)</label>
+      <label class="f" id="dg_n1L" hidden><span>Alimentadores en la barra 1</span><input id="dg_n1" type="number" min="0" max="12" step="1" inputmode="numeric"></label>
+      <label class="ck" id="dg_tieOL" hidden><input type="checkbox" id="dg_tieO"> Enlace normalmente abierto</label>
+      <label class="ck"><input type="checkbox" id="dg_trf"> Barras de transferencia con seccionadores de by-pass</label>
+      <label class="ck"><input type="checkbox" id="dg_gen"> Generador conectado a la barra</label>
+      <label class="f" id="dg_genmwL" hidden><span>Potencia del generador (MW)</span><input id="dg_genmw" inputmode="decimal"></label>
+      <label class="f" id="dg_genbusL" hidden><span>En la barra</span><select id="dg_genbus"><option value="1">Barra 1</option><option value="2">Barra 2</option></select></label>
+      <label class="f"><span>Transformadores de servicio propio</span><select id="dg_aux"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option></select></label>
+      <div id="dg_auxRows"></div>
       <label class="ck"><input type="checkbox" id="dg_cap"> Banco de capacitores</label>
       <label class="f" id="dg_mvarL" hidden><span>Potencia del banco</span><input id="dg_mvar" placeholder="Por ejemplo 3 Mvar"></label>
+      <fieldset class="dgo full"><legend>Fuera de servicio (lo que tu diagrama marca con recuadros punteados)</legend><div id="dg_oosL"></div></fieldset>
      </div>
      <div id="dgSvg"></div>
      <ul class="dnotes" id="dgNotes"></ul>

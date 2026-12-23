@@ -22,10 +22,10 @@ No incluye precios de ningún proveedor.
 
 ### Qué puede leer el lector de unifilares
 
-- **Lee bien:** el texto de un PDF hecho en computadora (AutoCAD, Visio, Word): tensiones en kV, potencia en MVA, impedancia en %, etiquetas como T-1, 52-F3, Alimentador 4, Línea 1, enlace, banco de capacitores, reconectador y relés.
-- **Lee con errores:** fotos, capturas y PDF escaneados, con OCR (Tesseract.js). Textos pequeños, girados o a mano salen mal o no salen. El OCR necesita descargar sus datos, así que funciona en el sitio publicado y no en vistas previas que bloquean descargas.
-- **No reconoce:** los símbolos dibujados. Cuenta los equipos por sus etiquetas, así que siempre hay una revisión para corregir antes de construir.
-- **Lo que arma:** 1 o 2 líneas de entrada, 1 o 2 transformadores, barra simple o partida con enlace (con 2 transformadores), de 1 a 12 alimentadores (el 3D dibuja hasta 6; la cotización cuenta todos) y banco de capacitores. Las tensiones se ajustan a 69, 138 o 230 kV y a 13,8, 24,9 o 34,5 kV. En la simulación eléctrica, dos transformadores se calculan como uno equivalente en paralelo.
+- **Lee bien:** el texto de un PDF hecho en computadora (AutoCAD, Visio, Word): tensiones en kV, potencia en MVA, impedancia en %, etiquetas como T-1, 52-F3, Alimentador 4, Línea 1, enlace, banco de capacitores, reconectador y relés, y códigos de diagramas de distribución como T551, B205, L280, 21B6, 25 (by-pass), U1 y S.P.
+- **Lee con errores:** fotos, capturas y PDF escaneados, con OCR (Tesseract.js), que empieza solo al cargar la imagen. Textos pequeños, girados o a mano salen mal o no salen, y puede confundir L, T o B con 1, o 13,2 con 3,2. Si no lee nada, lo dice y no construye sin avisar. El OCR necesita descargar sus datos, así que funciona en el sitio publicado y no en vistas previas que bloquean descargas.
+- **No reconoce:** los símbolos dibujados ni las líneas punteadas. Cuenta los equipos por sus etiquetas, así que siempre hay una revisión para corregir antes de construir, donde se marca también lo que está fuera de servicio.
+- **Lo que arma:** 1 o 2 líneas de entrada, 1 o 2 transformadores, barra simple o partida con enlace (con 2 transformadores), de 1 a 12 alimentadores con sus nombres, barras de transferencia con by-pass, un generador, hasta 2 transformadores de servicio propio, banco de capacitores y equipo fuera de servicio. El unifilar del panel copia el diagrama leído con sus nombres y códigos, y el 3D lo arma igual. Las tensiones se ajustan a 69, 138 o 230 kV y a 13,8, 24,9 o 34,5 kV. En la simulación eléctrica, dos transformadores se calculan como uno equivalente en paralelo.
 
 ## Estructura
 

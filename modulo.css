@@ -242,3 +242,17 @@ body.dgon{overflow:hidden}
 .dgi{font-size:17px;line-height:1;color:var(--amber)}
 @media(max-width:899px){.dgtab{padding:0 11px;font-size:14px}.trow{gap:6px}}
 @media(max-width:350px){.dgi{display:none}}
+.dgf .full,#dg_auxRows{grid-column:1/-1}
+#dg_auxRows{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px}#dg_auxRows:empty{display:none}
+.dgo{margin:10px 0 0;padding:8px 10px 6px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.dgo legend{padding:0 4px;color:var(--mute);font-size:13px}
+#dg_oosL{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0 10px}
+.dgf .ck.sm{min-height:36px;font-size:14px;grid-column:auto}
+.dsvg .oos{stroke:#ff6b5f;stroke-dasharray:3 2;fill:none;stroke-width:1.3}
+.dsvg .bk.off{fill:#ff6b5f40}
+.dsvg .bus.tb{stroke-width:2;stroke-dasharray:6 3;stroke:var(--amber)}
+.dsvg .lb.sm{font-size:9.5px}
+#dgFound .dsub.bad{color:#ffb0a8}
+.uniw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding-bottom:6px}
+#uni.wide{width:auto;max-width:none;height:auto;margin:0}
+#uni .u.s{font-size:9px}

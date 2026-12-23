@@ -13,6 +13,22 @@ SUB.EQ={
   que:'Con la barra partida, cada transformador alimenta su propia sección. El enlace se cierra para pasar la carga de una sección a la otra cuando un transformador sale a mantenimiento, y se abre para limitar la corriente de cortocircuito.',
   donde:'En el unifilar va en medio de la barra de media tensión, entre las dos secciones.',
   sim:'Aparece cuando armas la subestación desde un diagrama con barra partida. La simulación de fallas no lo opera.'},
+ generador:{n:'Unidad generadora',c:'Generador conectado a la barra de media tensión con su interruptor',
+  que:'Inyecta potencia directamente en la barra de media tensión. Mientras genera, el transformador trae menos potencia de la red, y en una falla el generador también aporta corriente de cortocircuito.',
+  donde:'En el unifilar es el círculo con la letra G, que baja a la barra por su propio interruptor y seccionador.',
+  sim:'Entrega su potencia nominal mientras la barra está energizada. Su aporte a las fallas usa una reactancia subtransitoria típica de 18 % en su propia base, que es un valor supuesto: cambia con los datos de placa del generador real.'},
+ servicio:{n:'Transformador de servicio propio',c:'Baja la media tensión a 480 V o 240 V para la subestación',
+  que:'Alimenta los servicios propios de la subestación: cargadores de baterías, alumbrado, ventilación de los transformadores, motores de los seccionadores y tableros de la caseta.',
+  donde:'En el unifilar cuelga de la barra de media tensión con un fusible y el símbolo de transformador, con su tensión secundaria al lado (por ejemplo 13,8 kV/480 V).',
+  sim:'Aparece cuando el diagrama lo trae. Su carga es pequeña y no se simula.'},
+ transferencia:{n:'Barra de transferencia y by-pass',c:'Permite sacar un interruptor de alimentador sin cortar el servicio',
+  que:'Cada salida tiene un seccionador de by-pass hacia la barra de transferencia. Para dar mantenimiento al interruptor de una salida, se cierra el interruptor de transferencia, se cierra el by-pass de esa salida y luego se abre su interruptor: la salida sigue energizada a través de la barra de transferencia.',
+  donde:'En el unifilar es la barra paralela a la principal; los seccionadores 25 de cada salida la conectan, y un interruptor de transferencia la une con la barra principal.',
+  sim:'Se dibuja con los by-pass abiertos, como en operación normal. La maniobra de transferencia no se simula.'},
+ fuera:{n:'Equipo fuera de servicio',c:'Marcado con línea punteada en el diagrama',
+  que:'Es equipo que existe pero no está operando: desconectado, en reparación o enlazado por otro lado. Su interruptor queda abierto y no lleva carga.',
+  donde:'En el unifilar se encierra en un recuadro de línea punteada, según la leyenda del diagrama.',
+  sim:'La salida no lleva carga y las fallas se simulan en la primera salida que sí está en servicio.'},
  capacitor:{n:'Banco de capacitores',c:'Compensación de potencia reactiva',
   que:'Entrega potencia reactiva a la red de media tensión. Sube el factor de potencia, reduce la corriente en el transformador y ayuda a sostener la tensión en horas de carga alta.',
   donde:'En el unifilar cuelga de la barra de media tensión como una salida más, con el símbolo de dos placas paralelas.',
@@ -91,6 +107,7 @@ function wire(){if(wired)return;wired=true;
  document.addEventListener('pointerdown',e=>{dn=e.target.closest('#uni')?{x:e.clientX,y:e.clientY}:null;});
  document.addEventListener('pointerup',e=>{if(!dn)return;const d=Math.hypot(e.clientX-dn.x,e.clientY-dn.y);dn=null;if(d>10)return;
   const el=document.elementFromPoint(e.clientX,e.clientY),g=el&&el.closest('#uni [data-eq]');if(g)SUB.select(g.dataset.eq,true);});
+ document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('uniw'))SUB.uniX=t.scrollLeft;},true);
  document.addEventListener('click',e=>{const x=e.target.closest('#eqcard .x');if(x)document.getElementById('eqcard').hidden=true;});}
 
 /* ---------- diagrama unifilar ---------- */
@@ -141,16 +158,92 @@ function unifilar(P,o){
  g+=`<g data-eq="barra"><rect class="hit" x="${x0}" y="${B-8}" width="${x1-x0}" height="16"/><line x1="${x0}" y1="${B}" x2="${x1}" y2="${B}" stroke="${cB}" stroke-width="4"/><text x="${x1}" y="${B-7}" text-anchor="end" class="u b">Barra ${fmt(P.vmt,P.vmt%1?1:0)} kV${o?' · '+fmt(o.kv,1)+' kV':''}</text></g>`;
  g+=`<line x1="${X}" y1="340" x2="${X}" y2="${B}" stroke="${lB}"/>`;
  // alimentadores
+ const TPn=(SUB.TOP&&SUB.TOP.names)||[],OOSu=SUB.OOS||new Set(),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  for(let j=0;j<n;j++){const x=x0+(x1-x0)*(j+.5)/n,cl=!s||s.brk.f[j],c=bE&&cl?ON:OFF,cU=bE?ON:OFF;
   g+=`<line x1="${x}" y1="${B}" x2="${x}" y2="${B+8}" stroke="${cU}"/>`;
   g+=dsc(x,B+22,true,cU,'seccionador','');g+=brk(x,B+50,cl,cU,'interruptor','');
   g+=`<line x1="${x}" y1="${B+64}" x2="${x}" y2="${B+68}" stroke="${c}"/>`+ct(x,B+76,c,'');
-  g+=`<g data-eq="alimentador"><rect class="hit" x="${x-16}" y="${B+86}" width="32" height="26"/><line x1="${x}" y1="${B+86}" x2="${x}" y2="${B+100}" stroke="${c}"/><path d="M${x-4} ${B+96} L${x} ${B+104} L${x+4} ${B+96}" fill="none" stroke="${c}"/><text x="${x}" y="${B+116}" text-anchor="middle" class="u">A${j+1}</text></g>`;
-  if(j===0&&s&&(s.fault===1||s.fault===2)&&(s.arc||s.undet))g+=bolt(x+12,B+96);}
- const x1f=x0+(x1-x0)*.5/n;
+  g+=`<g data-eq="alimentador"><rect class="hit" x="${x-16}" y="${B+86}" width="32" height="26"/><line x1="${x}" y1="${B+86}" x2="${x}" y2="${B+100}" stroke="${c}"/><path d="M${x-4} ${B+96} L${x} ${B+104} L${x+4} ${B+96}" fill="none" stroke="${c}"/><text x="${x}" y="${B+116}" text-anchor="middle" class="u">${esc(TPn[j]||'A'+(j+1))}</text></g>`;
+  if(OOSu.has(j))g+=`<g data-eq="fuera"><rect x="${x-13}" y="${B+12}" width="26" height="72" fill="none" stroke="#ff8f7a" stroke-dasharray="4 3"/></g>`;
+  if(j===(SUB.FJ||0)&&s&&(s.fault===1||s.fault===2)&&(s.arc||s.undet))g+=bolt(x+12,B+96);}
+ const x1f=x0+(x1-x0)*((SUB.FJ||0)+.5)/n;
  g+=relay(x1f+(n>3?0:28),B+138,'50/51');g+=`<line x1="${x1f}" y1="${B+82}" x2="${x1f}" y2="${B+125}" class="dl"/>`;
  g+=`<text x="${x1f+(n>3?16:44)}" y="${B+142}" class="u">50N/51N · 79 en cada salida</text>`;
  return `<svg id="uni" viewBox="0 0 320 ${H+44}" role="img" aria-label="Diagrama unifilar de la subestación">${g}</svg>`;
+}
+
+/* ---------- unifilar copiado del diagrama cargado ---------- */
+// Se usa cuando la subestación se armó desde un unifilar: dibuja sus barras, enlaces, transformadores,
+// generador, servicio propio, salidas y barras de transferencia con los nombres que se leyeron.
+function codesF(name,j){const m=/^L\s?-?2(\d\d)$/.exec(name||'');if(m){const d=String(+m[1]);return{s:'21L'+d,b:'22L'+d,l:'23L'+d,p:'25L'+d};}
+ const k=name||('A'+(j+1));return{s:'89-'+k,b:'52-'+k,l:'89L-'+k,p:'25-'+k};}
+function codesT(name,k){const m=/^T\d(\d\d)$/.exec(name||'');if(m)return{h:'52T'+m[1],b:'22T'+m[1],s:'21T'+m[1]};const t=name||'T'+(k+1);return{h:'52-'+t+'A',b:'52-'+t+'B',s:'89-'+t};}
+function unifilarTop(P,o){
+ const TP=SUB.TOP,s=o&&o.st,esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const nT=TP.nT===2?2:1,nL=TP.nL===2?2:1,sp=!!TP.split&&nT===2,n=Math.max(1,s?s.n:Math.round(P.n)),names=TP.names||[],OO=SUB.OOS||new Set();
+ const n1=sp?Math.max(0,Math.min(n,TP.n1==null?Math.ceil(n/2):TP.n1)):n,trf=!!TP.trf,tts=TP.tts||[],oT=TP.oosT||[];
+ const gen=TP.gen&&TP.gen.mw>0?TP.gen:null,aux=(TP.aux||[]).slice(0,2),tn=TP.tn||[],bn=TP.bn||[];
+ const tE=s?s.trafoE:true,bE=s?s.busE:true,cT=tE?ON:OFF,cB=bE?ON:OFF,lL=s&&!s.dsc.L?OFF:ON;
+ // columnas de abajo (salidas y enlaces de transferencia) y de arriba (servicio propio, generador, transformadores)
+ const SW=50,segs=[];
+ const mk=(k,a,b)=>{const low=[];if(trf&&(k===0))low.push({t:0});for(let j=a;j<b;j++)low.push({f:j});if(trf&&k===1)low.push({t:1});
+  const up=[];aux.forEach((x,i)=>{if((sp?(x.bus||i+1):1)===k+1||(!sp&&k===0&&i===0))up.push({a:i});});if(gen&&(sp?gen.bus:1)===k+1)up.push({g:1});
+  up.push({T:sp?k:null});if(!sp&&k===0){if(nT===2)up.push({T:1});if(aux[1])up.push({a:1});}
+  if(TP.cap&&((sp&&k===1)||(!sp)))up.push({c:1});
+  if(trf&&!sp&&k===0)low.push({t:1});
+  segs.push({low,up,w:Math.max(low.length*SW,up.length*84)+24});};
+ if(sp){mk(0,0,n1);mk(1,n1,n);}else mk(0,0,n);
+ // con barra única la columna de transferencia 2 no existe
+ if(!sp)segs[0].low=segs[0].low.filter((q,i,a)=>q.t!==1||a.findIndex(z=>z.t===1)===i);
+ const GAP=sp?56:0,W=Math.max(360,segs.reduce((a,g)=>a+g.w,0)+GAP+40);
+ let x=20;segs.forEach((g,k)=>{g.x0=x;g.x1=x+g.w;x=g.x1+GAP;
+  g.low.forEach((q,i)=>q.x=g.x0+12+SW*(i+.5)+(g.w-24-g.low.length*SW)/2);
+  g.up.forEach((q,i)=>q.x=g.x0+12+(g.w-24)*(i+.5)/g.up.length);});
+ const Y={l:14,h:62,t1:104,t2:124,b:170,sw:204,B:240},B=Y.B,TB=B+150;let g='';
+ const L=(x1,y1,x2,y2,c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}"/>`;
+ const lab=(x,y,t,a)=>`<text x="${x}" y="${y}"${a?` text-anchor="${a}"`:''} class="u s">${esc(t)}</text>`;
+ const bk=(x,y,cl,c,eq,t)=>`<g data-eq="${eq}"><rect class="hit" x="${x-18}" y="${y-13}" width="36" height="26"/>${L(x,y-13,x,y-7,c)}${L(x,y+7,x,y+13,c)}<rect x="${x-7}" y="${y-7}" width="14" height="14" rx="2" fill="${cl?'#e5483d':'#2fb45a'}" stroke="#0c1116"/>${t?lab(x+10,y+3,t):''}</g>`;
+ const ds=(x,y,cl,c,eq,t,hz)=>{if(hz)return `<g data-eq="${eq}"><rect class="hit" x="${x-16}" y="${y-12}" width="32" height="24"/>${L(x-13,y,x-7,y,c)}${L(x+7,y,x+13,y,c)}${cl?L(x-7,y,x+7,y,c):L(x-7,y,x+6,y-9,c)}<circle cx="${x-7}" cy="${y}" r="1.8" fill="${c}"/>${t?lab(x,y-12,t,'middle'):''}</g>`;
+  return `<g data-eq="${eq}"><rect class="hit" x="${x-16}" y="${y-13}" width="32" height="26"/>${L(x,y-13,x,y-7,c)}${L(x-4,y-7,x+4,y-7,c)}${cl?L(x,y+7,x,y-7,c):L(x,y+7,x+8,y-6,c)}<circle cx="${x}" cy="${y+7}" r="1.8" fill="${c}"/>${L(x,y+7,x,y+13,c)}${t?lab(x+9,y+3,t):''}</g>`;};
+ // barras principales
+ segs.forEach((sg,k)=>{g+=`<g data-eq="barra"><rect class="hit" x="${sg.x0}" y="${B-8}" width="${sg.w}" height="16"/>${`<line x1="${sg.x0}" y1="${B}" x2="${sg.x1}" y2="${B}" stroke="${cB}" stroke-width="4"/>`}</g>`+`<text x="${sg.x0}" y="${B-8}" class="u b">${esc(bn[k]||(k?'Barra 2':'Barra '+fmt(P.vmt,P.vmt%1?1:0)+' kV'))}</text>`;});
+ if(o)g+=`<text x="${segs[segs.length-1].x1}" y="${B+18}" text-anchor="end" class="u">${fmt(o.kv,1)} kV</text>`;
+ if(sp){const c=(segs[0].x1+segs[1].x0)/2,op=!!TP.tieOpen;g+=`<g data-eq="enlace">${L(segs[0].x1,B,c-14,B,cB)}${L(c+14,B,segs[1].x0,B,cB)}</g>`+ds(c,B,!op,cB,'enlace','',true).replace('<g data-eq="enlace">','<g data-eq="enlace">')+lab(c,B-14,(TP.tie||'Enlace')+(op?' · abierto':''),'middle');}
+ // líneas y transformadores
+ const tx=[];segs.forEach(sg=>sg.up.forEach(q=>{if(q.T!=null||(q.T===null&&!sp))tx.push(q.x);}));
+ const txs=sp?[segs[0].up.find(q=>q.T===0).x,segs[1].up.find(q=>q.T===1).x]:segs[0].up.filter(q=>'T' in q).map(q=>q.x);
+ const lx=nL===nT?txs:[(txs[0]+txs[txs.length-1])/2-(nL===2?30:0),(txs[0]+txs[txs.length-1])/2+30].slice(0,nL);
+ lx.forEach((x,l)=>{g+=`<text x="${x}" y="${Y.l}" text-anchor="middle" class="u b">Hacia ${fmt(P.vat,P.vat%1?1:0)} kV</text><g data-eq="linea"><rect class="hit" x="${x-14}" y="${Y.l+2}" width="28" height="${nL===nT?Y.h-26:20}"/>${L(x,Y.l+4,x,nL===nT?Y.h-13:Y.l+28,lL)}</g>`;});
+ if(nL!==nT){const a=Math.min(...lx,...txs)-14,b=Math.max(...lx,...txs)+14;g+=`<line x1="${a}" y1="${Y.l+28}" x2="${b}" y2="${Y.l+28}" stroke="${lL}" stroke-width="3"/>`;txs.forEach(x=>g+=L(x,Y.l+28,x,Y.h-13,lL));}
+ txs.forEach((x,k)=>{const c=codesT(tn[k],k),fT=s&&(s.fault===3||s.fault===5);
+  g+=bk(x,Y.h,!s||s.brk.T,lL,'interruptor',c.h)+L(x,Y.h+13,x,Y.t1-14,cT);
+  g+=`<g data-eq="transformador"><rect class="hit" x="${x-24}" y="${Y.t1-16}" width="48" height="${Y.t2-Y.t1+32}"/><circle cx="${x}" cy="${Y.t1}" r="13" fill="none" stroke="${cT}" stroke-width="2"/><circle cx="${x}" cy="${Y.t2}" r="13" fill="none" stroke="${cT}" stroke-width="2"/>
+   <text x="${x+18}" y="${Y.t1-4}" class="u b">${esc(tn[k]||'T'+(k+1))}</text><text x="${x+18}" y="${Y.t1+8}" class="u s">${fmt(P.vat,P.vat%1?1:0)}/${fmt(P.vmt,P.vmt%1?1:0)} kV</text><text x="${x+18}" y="${Y.t1+19}" class="u s">${fmt(P.mva/nT,(P.mva/nT)%1?1:0)} MVA · Dyn1</text><text x="${x+18}" y="${Y.t1+30}" class="u s">Z ${fmt(P.z,1)} %${o?' · tap '+(o.tap>0?'+':'')+o.tap:''}</text>${fT?bolt(x-20,Y.t1+10):''}</g>`;
+  g+=L(x,Y.t2+13,x,Y.b-13,cT)+bk(x,Y.b,!s||s.brk.B,cT,'interruptor',c.b)+L(x,Y.b+13,x,Y.sw-13,cT)+ds(x,Y.sw,!s||s.dsc.B,cT,'seccionador',c.s)+L(x,Y.sw+13,x,B,cT);});
+ // generador, servicio propio y capacitores sobre la barra
+ segs.forEach(sg=>sg.up.forEach(q=>{const x=q.x;
+  if(q.g){g+=`<g data-eq="generador"><rect class="hit" x="${x-18}" y="${Y.t1-18}" width="36" height="36"/><circle cx="${x}" cy="${Y.t1+4}" r="13" fill="none" stroke="${cB}" stroke-width="2"/><text x="${x}" y="${Y.t1+8}" text-anchor="middle" class="u b">G</text><text x="${x}" y="${Y.t1-14}" text-anchor="middle" class="u b">${esc(gen.name||'G')}</text><text x="${x}" y="${Y.t1+30}" text-anchor="middle" class="u s">${fmt(gen.mw,gen.mw%1?1:0)} MW</text></g>`+L(x,Y.t1+17,x,Y.sw-13,cB)+bk(x,Y.sw,true,cB,'interruptor','22'+(gen.name||'G'))+L(x,Y.sw+13,x,B,cB);}
+  if(q.a!=null){const a=aux[q.a];g+=`<g data-eq="servicio"><rect class="hit" x="${x-20}" y="${Y.t1-22}" width="40" height="${Y.sw-Y.t1+16}"/><text x="${x}" y="${Y.t1-14}" text-anchor="middle" class="u b">S.P.</text><circle cx="${x}" cy="${Y.t1}" r="8" fill="none" stroke="${cB}"/><circle cx="${x}" cy="${Y.t1+12}" r="8" fill="none" stroke="${cB}"/>${L(x,Y.t1+20,x,Y.sw-8,cB)}<rect x="${x-3.5}" y="${Y.sw-8}" width="7" height="16" fill="none" stroke="${cB}"/>${L(x,Y.sw+8,x,B,cB)}${(a.spec||'').split('·').map((t,i)=>lab(x+12,Y.b-10+i*11,t.trim())).join('')}</g>`;}
+  if(q.c)g+=`<g data-eq="capacitores"><rect class="hit" x="${x-16}" y="${Y.sw-20}" width="32" height="40"/>${L(x,B,x,Y.sw-2,cB)}${L(x-9,Y.sw-2,x+9,Y.sw-2,cB)}${L(x-9,Y.sw-8,x+9,Y.sw-8,cB)}${lab(x,Y.sw-14,TP.capMvar||'Capacitores','middle')}</g>`;}));
+ // barras de transferencia
+ if(trf)segs.forEach((sg,k)=>{g+=`<g data-eq="transferencia"><rect class="hit" x="${sg.x0}" y="${TB-7}" width="${sg.w}" height="14"/><line x1="${sg.x0}" y1="${TB}" x2="${sg.x1}" y2="${TB}" stroke="${OFF}" stroke-width="3"/></g>`+lab(sg.x0,TB+14,(TP.tb&&TP.tb.length===segs.length&&TP.tb[k])||'Barra de transferencia');});
+ // salidas y enlaces de transferencia
+ const sF=SUB.FJ||0;
+ segs.forEach(sg=>sg.low.forEach(q=>{const x=q.x;
+  if(q.t!=null){const k=q.t,nm=tts[k]||'',d=(/(\d)$/.exec(nm)||[])[1]||String(k+1),off=!!oT[k];
+   const c1=nm&&/^21/.test(nm)?nm:'21B'+d;
+   g+=L(x,B,x,B+13,cB)+ds(x,B+26,!off,cB,'transferencia',c1)+L(x,B+39,x,B+49,off?OFF:cB)+bk(x,B+62,false,off?OFF:cB,'transferencia','22B'+d)+L(x,B+75,x,B+85,OFF)+ds(x,B+98,false,OFF,'transferencia','25B'+d)+L(x,B+111,x,TB,OFF);
+   if(off)g+=`<g data-eq="fuera"><rect x="${x-14}" y="${B+10}" width="46" height="${TB-B-14}" fill="none" stroke="#ff8f7a" stroke-dasharray="4 3"/></g>`;return;}
+  const j=q.f,c=codesF(names[j],j),off=OO.has(j),cl=!off&&(!s||s.brk.f[j]),cU=bE?ON:OFF,cc=bE&&cl?ON:OFF;
+  g+=L(x,B,x,B+13,cU)+ds(x,B+26,!off,cU,'seccionador',c.s)+L(x,B+39,x,B+49,off?OFF:cU)+bk(x,B+62,cl,off?OFF:cU,'interruptor',c.b)+L(x,B+75,x,B+85,cc)+ds(x,B+98,!off,cc,'seccionador',c.l);
+  const yb=trf?TB+30:B+130;
+  g+=`<g data-eq="alimentador"><rect class="hit" x="${x-16}" y="${B+111}" width="32" height="${yb-B-95}"/>${L(x,B+111,x,yb,cc)}<path d="M${x-4} ${yb-8} L${x} ${yb} L${x+4} ${yb-8}" fill="none" stroke="${cc}"/><text x="${x}" y="${yb+13}" text-anchor="middle" class="u b">${esc(names[j]||'A'+(j+1))}</text></g>`;
+  if(trf)g+=L(x,B+118,x+14,B+118,cc)+ds(x+14,B+132,false,OFF,'transferencia',c.p).replace(`x="${x+14+9}"`,`x="${x+14+9}"`)+L(x+14,B+145,x+14,TB,OFF);
+  if(off)g+=`<g data-eq="fuera"><rect x="${x-14}" y="${B+10}" width="${trf?46:36}" height="${(trf?TB:B+112)-B-6}" fill="none" stroke="#ff8f7a" stroke-dasharray="4 3"/></g>`;
+  if(j===sF&&s&&(s.fault===1||s.fault===2)&&(s.arc||s.undet))g+=bolt(x+10,yb-14);}));
+ const H=(trf?TB+50:B+150);
+ g+=`<text x="20" y="${H+4}" class="u">Cada salida lleva relé 50/51, 50N/51N y 79.${OO.size||oT.some(Boolean)?' Recuadro punteado: fuera de servicio.':''}</text>`;
+ return `<svg id="uni" class="wide" viewBox="0 0 ${W} ${H+14}" width="${Math.round(W*.86)}" role="img" aria-label="Diagrama unifilar de la subestación, copiado de tu diagrama">${g}</svg>`;
 }
 
 /* ---------- panel explicativo ---------- */
@@ -158,8 +251,10 @@ SUB.infoHTML=function(P,o){
  wire();
  if(SUB.pre)SUB.pre.update(P);
  const log=o&&o.log?o.log.slice().reverse().map(e=>`<li><span>t = ${fmt(Math.max(0,e.t-6),3)} s</span>${e.txt}</li>`).join(''):'';
- let svg=unifilar(P,o);if(SUB.sel)svg=svg.split(`data-eq="${SUB.sel}"`).join(`data-eq="${SUB.sel}" class="on"`);
- return `<div class="uni"><h2>Diagrama unifilar</h2><p class="hint">Amarillo = energizado, gris = sin tensión. Interruptor rojo = cerrado, verde = abierto. Toca un equipo para ver qué hace y llevar la cámara hacia él.</p>${svg}</div>
+ const T=SUB.TOP||{},cp=T.src&&(T.nT===2||T.split||T.trf||(T.gen&&T.gen.mw>0)||(T.aux&&T.aux.length)||(T.names&&T.names.length));
+ let svg=cp?unifilarTop(P,o):unifilar(P,o);
+ if(cp&&SUB.uniX)Promise.resolve().then(()=>{const w=document.querySelector('.uniw');if(w&&Math.abs(w.scrollLeft-SUB.uniX)>1)w.scrollLeft=SUB.uniX;});if(SUB.sel)svg=svg.split(`data-eq="${SUB.sel}"`).join(`data-eq="${SUB.sel}" class="on"`);
+ return `<div class="uni"><h2>Diagrama unifilar</h2><p class="hint">${cp?'Copiado de tu diagrama'+(T.name?' de la subestación '+T.name:'')+'. Desliza de lado para verlo completo. ':''}Amarillo = energizado, gris = sin tensión. Interruptor rojo = cerrado, verde = abierto. Toca un equipo para ver qué hace y llevar la cámara hacia él.</p>${cp?'<div class="uniw">'+svg+'</div>':svg}</div>
   <div id="eqdet">${cardHTML(SUB.sel)}</div>
   <div class="soe"><h3>Registro de eventos</h3><ol>${log}</ol></div>`;
 };
