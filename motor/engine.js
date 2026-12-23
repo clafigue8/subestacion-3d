@@ -314,5 +314,6 @@ function start(id,d){
 }
 function boot(id){const h=window.claude?.hot;h?.ready?h.ready(d=>start(id,d)):start(id,h?.data??{});}
 
-window.Engine={register,boot,util:{clamp,fmt,rng,murrayTree,segMesh,sm:u=>u<=0?0:u>=1?1:u*u*(3-2*u)}};
+function apply(v){if(!P)return;Object.assign(P,v);syncControls();save();renderFigs(true);}
+window.Engine={register,boot,apply,params:()=>P,util:{clamp,fmt,rng,murrayTree,segMesh,sm:u=>u<=0?0:u>=1?1:u*u*(3-2*u)}};
 })();

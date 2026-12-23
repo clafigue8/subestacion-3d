@@ -185,3 +185,54 @@ body.nodock .dock{display:none}
  body.printpre #pre .pretot .tt b{color:#000}
  body.printpre .cr.prt{display:block;margin-top:16px;font-size:12px}
 }
+
+/* ---------- desde un unifilar ---------- */
+.dgbox p{margin:4px 0 10px;color:var(--mute);font-size:14px}
+.dban{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,193,77,.12);border:1px solid rgba(255,193,77,.35);font-size:14px;line-height:1.45}
+.dban .btn{margin-top:8px}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.ghost{background:transparent}
+.dgm{position:fixed;inset:0;z-index:300;background:rgba(8,10,12,.72);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(16px + env(safe-area-inset-bottom,0px))}
+.dgm[hidden]{display:none}
+body.dgon{overflow:hidden}
+.dgw{max-width:1180px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:14px 16px 10px}
+.dgh{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-12px;background:var(--bg);padding:6px 0 8px;z-index:2}
+.dgh h2{font-size:clamp(20px,3.2vw,28px)}
+.dgg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:899px){.dgg{grid-template-columns:minmax(0,1fr)}}
+.dgc>.box:first-child{margin-top:0}
+.dgw .box p{margin:4px 0 8px;color:var(--mute);font-size:14px}
+.dfile{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.dfile input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+.dstat{margin:10px 0 0!important;color:var(--ink)!important;min-height:1.2em}
+.dstat.ok{color:#8fe0a8!important}.dstat.bad{color:#ffb0a8!important}
+.dvh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.btn.ic.sm{width:36px;padding:0;justify-content:center}
+.dview{--zf:1;overflow:auto;max-height:min(60vh,560px);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+.dview img,.dview canvas{display:block;width:calc(100% * var(--zf));height:auto;max-width:none}
+.dgw textarea{width:100%;margin:6px 0 10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:15px/1.45 ui-monospace,Menlo,monospace;resize:vertical}
+#dgFound .dsub{margin:12px 2px 6px;color:var(--mute);font-size:14px}
+.dfl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dfl li{padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:14px;line-height:1.4}
+.dfl small{display:block;color:var(--mute);font:12.5px/1.4 ui-monospace,Menlo,monospace;margin-top:3px;overflow-wrap:anywhere}
+.dcan ul{margin:8px 0 2px;padding-left:18px;color:var(--mute);font-size:14px;display:grid;gap:6px}
+.dgf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;align-items:end}
+.dgf .f{margin-top:6px}
+.dgf .f input,.dgf .f select{width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-size:16px}
+.dgf .ck{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
+.dgf .ck input{width:20px;height:20px;accent-color:var(--amber)}
+#dg_mvarL{grid-column:1/-1}
+#dgSvg{margin-top:12px;padding:8px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.dsvg{display:block;width:100%;height:auto;color:var(--ink)}
+.dsvg line,.dsvg circle,.dsvg rect,.dsvg path{stroke:currentColor;stroke-width:1.6;fill:none}
+.dsvg .bus{stroke-width:4;stroke:var(--amber)}
+.dsvg .bk{fill:var(--bg)}
+.dsvg .lb{fill:var(--mute);stroke:none;font:11px Inter,system-ui,sans-serif}
+.dnotes{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:13.5px;display:grid;gap:4px}
+.dnotes:empty{display:none}
+#dgForm .row{margin-top:12px}
+#dgForm .row .btn{width:100%;justify-content:center}
+#dgReset{margin-top:6px}
+.dgw .dcr{margin:12px 0 0;color:var(--mute);font-size:12.5px;text-align:center}
+@media(max-width:899px){body.full #dgBtn{display:none}}
+.dgm [hidden]{display:none!important}

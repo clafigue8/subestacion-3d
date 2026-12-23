@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Subestación eléctrica 3D</title>
-<meta name="claude:search" content="Simulador 3D de una subestación eléctrica de distribución con sus equipos, diagrama unifilar en vivo y simulación de cortocircuitos, rayos y protecciones. La escena ocupa toda la pantalla y a un lado hay un panel con dos pestañas: Simular y Cotizar, donde se arma la lista de equipos y se escriben o pegan precios y marcas. Escena de patio con grava, pórticos y transformador de potencia.">
+<meta name="claude:search" content="Simulador 3D de una subestación eléctrica de distribución, con diagrama unifilar en vivo y simulación de cortocircuitos, rayos y protecciones. La escena ocupa la pantalla y un panel lateral tiene dos pestañas: Simular y Cotizar, donde se arma la lista de equipos y se escriben o pegan precios y marcas. También lee un diagrama unifilar en imagen o PDF y arma esa subestación después de una revisión.">
 <meta name="description" content="Subestación eléctrica en 3D: equipos, diagrama unifilar, fallas, protecciones y prediseño. © 2026 Claudia Isabel Figueroa. Todos los derechos reservados.">
 <meta name="theme-color" content="#0d141b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,6 +30,7 @@
     <button class="btn ic" id="zin" type="button" aria-label="Acercar">+</button>
     <button class="btn ic" id="zout" type="button" aria-label="Alejar">−</button>
     <button class="btn" id="cfgBtn" type="button">Configurar</button>
+    <button class="btn" id="dgBtn" type="button" data-dgm>Desde un unifilar</button>
     <button class="btn" id="xp" type="button" aria-pressed="false" hidden>Ampliar</button>
     <button class="btn" id="dockBtn" type="button" aria-controls="dock" aria-expanded="true">Ocultar panel</button>
   </div>
@@ -91,6 +92,8 @@
     <section class="pre" id="pre" aria-labelledby="preT">
       <h2 id="preT">Cotización de la subestación</h2>
       <p class="sub" id="preSub"></p>
+      <div class="dban" id="dgBanner" hidden><span></span> <button class="btn sm" type="button" data-dgm>Revisar el diagrama</button></div>
+      <div class="box dgbox"><b>¿Tienes el diagrama unifilar?</b><p>Carga una imagen o un PDF y armo esa subestación en 3D con su lista de equipos. Antes de construir te muestro lo que leí para que lo corrijas.</p><button class="btn" type="button" data-dgm>Cargar un unifilar</button></div>
       <p class="note">La lista de equipos sale de la configuración, con su especificación. No trae precios ni marcas: escríbelos uno por uno o pega una cotización completa o parcial y se llenan las partidas que coincidan. El total suma solo lo que se escribe.</p>
 
       <details class="box" id="optBox">
@@ -145,6 +148,69 @@
   </div>
 </aside>
 
+<section class="dgm" id="dgm" role="dialog" aria-modal="true" aria-labelledby="dgT" hidden>
+ <div class="dgw">
+  <header class="dgh"><h2 id="dgT">Armar la subestación desde un unifilar</h2><button class="btn" id="dgClose" type="button">Cerrar</button></header>
+  <div class="dgg">
+   <div class="dgc">
+    <div class="box">
+     <b>1. Carga el diagrama</b>
+     <p>Una imagen (foto o captura) o un PDF. Todo se lee aquí en tu navegador: el archivo no se sube a ningún lado.</p>
+     <label class="btn pri dfile">Elegir imagen o PDF<input id="dgFile" type="file" accept="image/*,application/pdf,.pdf"></label>
+     <p class="dstat" id="dgStat" aria-live="polite"></p>
+     <label class="f" id="dgPages" hidden><span>Página</span><select id="dgPage"></select></label>
+     <p id="dgOcr" hidden><button class="btn" id="dgOcrBtn" type="button">Leer el texto de la imagen</button></p>
+    </div>
+    <div class="box" id="dgViewBox" hidden>
+     <div class="dvh"><b>Tu diagrama</b><span><button class="btn ic sm" id="dgZout" type="button" aria-label="Alejar">−</button> <button class="btn ic sm" id="dgZin" type="button" aria-label="Acercar">+</button></span></div>
+     <div class="dview" id="dgView"></div>
+    </div>
+    <details class="box" id="dgTextBox">
+     <summary>2. Texto del diagrama</summary>
+     <p>Lo que se leyó del archivo. Si la lectura falló o el diagrama es una foto, escribe aquí lo que dice, por ejemplo: "138/34,5 kV, 2 transformadores de 25 MVA, Z 10 %, alimentadores 1 al 8, enlace de barras, banco de capacitores 3 Mvar".</p>
+     <textarea id="dgText" rows="6" placeholder="Texto del diagrama"></textarea>
+     <button class="btn" id="dgRun" type="button">Buscar datos en este texto</button>
+    </details>
+    <div id="dgFound"></div>
+    <details class="box dcan">
+     <summary>Qué puede leer y qué no</summary>
+     <ul>
+      <li><b>Lee bien:</b> el texto de un PDF hecho en computadora (AutoCAD, Visio, Word): tensiones en kV, potencia en MVA, impedancia en %, etiquetas como T1, 52-F3, Alimentador 4, Línea 1, enlace, capacitores, reconectador y relés como 87T o 50/51.</li>
+      <li><b>Lee con errores:</b> fotos, capturas y PDF escaneados. Se usa lectura de imágenes (OCR) y los textos pequeños, girados o a mano salen mal o no salen.</li>
+      <li><b>No reconoce:</b> los símbolos dibujados. Cuenta equipos por sus etiquetas y textos, no por los dibujos. Si el diagrama no trae etiquetas, ajusta los números en la revisión.</li>
+      <li><b>Lo que arma:</b> 1 o 2 líneas de entrada, 1 o 2 transformadores, barra simple o partida con enlace, de 1 a 12 alimentadores (el 3D dibuja hasta 6) y banco de capacitores. Las tensiones se ajustan a 69, 138 o 230 kV y a 13,8, 24,9 o 34,5 kV.</li>
+     </ul>
+    </details>
+   </div>
+   <div class="dgc">
+    <div class="box" id="dgForm">
+     <b>3. Revisa antes de construir</b>
+     <p>Esto es lo que voy a armar. Corrige lo que no coincida con tu diagrama.</p>
+     <div class="dgf">
+      <label class="f"><span>Tensión primaria</span><select id="dg_vat"><option value="69">69 kV</option><option value="138">138 kV</option><option value="230">230 kV</option></select></label>
+      <label class="f"><span>Tensión secundaria</span><select id="dg_vmt"><option value="13.8">13,8 kV</option><option value="24.9">24,9 kV</option><option value="34.5">34,5 kV</option></select></label>
+      <label class="f"><span>Líneas de entrada</span><select id="dg_nL"><option value="1">1</option><option value="2">2</option></select></label>
+      <label class="f"><span>Transformadores</span><select id="dg_nT"><option value="1">1</option><option value="2">2</option></select></label>
+      <label class="f"><span>MVA de cada transformador</span><input id="dg_mva" inputmode="decimal"></label>
+      <label class="f"><span>Impedancia (%)</span><input id="dg_z" inputmode="decimal"></label>
+      <label class="f"><span>Alimentadores</span><input id="dg_nF" type="number" min="1" max="12" step="1" inputmode="numeric"></label>
+      <label class="f"><span>Equipo de cada alimentador</span><select id="dg_ali"><option value="int">Interruptor con relé</option><option value="rec">Reconectador</option></select></label>
+      <label class="ck" id="dg_splitL"><input type="checkbox" id="dg_split"> Barra partida con enlace (con 2 transformadores)</label>
+      <label class="ck"><input type="checkbox" id="dg_cap"> Banco de capacitores</label>
+      <label class="f" id="dg_mvarL" hidden><span>Potencia del banco</span><input id="dg_mvar" placeholder="Por ejemplo 3 Mvar"></label>
+     </div>
+     <div id="dgSvg"></div>
+     <ul class="dnotes" id="dgNotes"></ul>
+     <div class="row"><button class="btn pri" id="dgBuild" type="button">Construir en 3D y actualizar la cotización</button></div>
+     <p class="note">Los precios y marcas que ya escribiste se quedan en las partidas que sigan en la lista.</p>
+     <button class="btn sm ghost" id="dgReset" type="button">Volver a la subestación tipo</button>
+    </div>
+   </div>
+  </div>
+  <p class="dcr">© 2026 Claudia Isabel Figueroa. Todos los derechos reservados.</p>
+ </div>
+</section>
+
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle">
   <form class="sheet" id="setup" novalidate>
     <h2 id="dTitle">Configura la simulación</h2>
@@ -162,6 +228,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="motor/engine.js"></script>
 <script src="js/equipos.js"></script>
+<script src="js/diagrama.js"></script>
 <script src="js/prediseno.js"></script>
 <script src="js/escena.js"></script>
 <script src="js/modulo.js"></script>

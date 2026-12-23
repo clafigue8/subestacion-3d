@@ -33,26 +33,31 @@ const money=v=>(st.opt.moneda?esc(st.opt.moneda)+' ':'')+NF.format(v);
 
 /* ---------- lista de equipos a partir de la configuración ---------- */
 function items(P){
- const Vh=P.vat,Vm=P.vmt,S=P.mva,n=Math.round(P.n);
- const IbH=S/(SQ3*Vh)*1000,IbM=S/(SQ3*Vm)*1000,iccH=P.scc/(SQ3*Vh),z1=S/P.scc+P.z/100,iccM=S/(SQ3*Vm)/z1;
+ const TP=SUB.TOP||{},nT=TP.nT===2?2:1,nL=TP.nL===2?2:1,Vh=P.vat,Vm=P.vmt,S=P.mva,St=S/nT,n=TP.nF>6&&Math.round(P.n)===6?TP.nF:Math.round(P.n);
+ const IbH=St/(SQ3*Vh)*1000,IbM=S/(SQ3*Vm)*1000,iccH=P.scc/(SQ3*Vh),z1=S/P.scc+P.z/100,iccM=S/(SQ3*Vm)/z1;
  const [umH,bilH]=UM[Vh]||['–','–'],[umM,bilM]=UM[Vm]||['–','–'],[urH,mcH]=PR[Vh]||['–','–'],[urM,mcM]=PR[Vm]||['–','–'];
  const inH=Math.max(1250,up(IN,1.25*IbH)),icH=up(ICC,iccH*1.1),inM=up(IN,1.25*IbM),icM=up(ICC,iccM*1.1),inF=up(IN,Math.max(630,1.5*P.pick51));
  const kv=v=>fk(v)+' kV',ctH=up(CTP,1.2*IbH),ctM=up(CTP,1.2*IbM),ctF=up(CTP,1.2*Math.max(P.pick51,IbM/n));
  const rec=st.opt.ali==='rec',R=[];
  const it=(g,id,name,spec,q,u)=>R.push({g,id,name,spec,q,u});
- it('Patio de alta tensión','at-pr','Pararrayos de óxido de zinc, clase estación',`Ur ${fk(urH)} kV · MCOV ${fk(mcH)} kV · 10 kA · con contador de descargas`,3,'pza');
- it('Patio de alta tensión','at-tp','Transformador de potencial capacitivo (TP)',`${fk(Vh*1000,0)}/√3 : 115/√3 V · Um ${fk(umH)} kV · BIL ${bilH} kV`,3,'pza');
- it('Patio de alta tensión','at-89l','Seccionador tripolar de apertura central (89-L)',`Um ${fk(umH)} kV · ${inH} A · ${fk(icH)} kA · mando motorizado`,1,'juego');
- it('Patio de alta tensión','at-52','Interruptor de potencia SF6, tanque vivo (52-T)',`Um ${fk(umH)} kV · ${inH} A · ${fk(icH)} kA · BIL ${bilH} kV`,1,'pza');
- it('Patio de alta tensión','at-tc','Transformador de corriente (TC)',`${ctH}:5 A (o :1 A) · núcleos de protección y medición · Um ${fk(umH)} kV`,3,'pza');
- it('Patio de alta tensión','at-89t','Seccionador tripolar con cuchilla de puesta a tierra (89-T / 89-TT)',`Um ${fk(umH)} kV · ${inH} A · ${fk(icH)} kA`,1,'juego');
- it('Patio de alta tensión','at-ais','Cadenas de aisladores, herrajes y conectores de AT',`Para ${kv(Vh)}`,1,'juego');
- it('Transformador','tr','Transformador de potencia trifásico con OLTC',`${fk(S)} MVA ONAF (ONAN ≈ 80 %, confirmar) · ${kv(Vh)}/${kv(Vm)} · Dyn1 · Z ${fk(P.z,1)} % · OLTC ±16 × 0,625 % · BIL ${bilH}/${bilM} kV`,1,'pza');
- it('Transformador','tr-pr','Pararrayos de MT junto al transformador',`Ur ${fk(urM)} kV · MCOV ${fk(mcM)} kV · 10 kA`,3,'pza');
- it('Transformador','tr-ac','Aceite, accesorios y monitoreo del transformador','Buchholz, válvula de alivio, termómetros, monitoreo de gases (si se pide)',1,'juego');
- it('Media tensión y alimentadores','mt-52','Interruptor principal de MT (52-B)',`Um ${fk(umM)} kV · ${inM} A · ${fk(icM)} kA · vacío o SF6`,1,'pza');
- it('Media tensión y alimentadores','mt-89','Seccionador tripolar de MT (89-B)',`Um ${fk(umM)} kV · ${inM} A`,1,'juego');
- it('Media tensión y alimentadores','mt-bar','Barra de MT en tubo de aluminio con aisladores de soporte',`${kv(Vm)} · ≥ ${up(IN,1.25*IbM)} A · ≈ 32 m por fase`,1,'juego');
+ it('Patio de alta tensión','at-pr','Pararrayos de óxido de zinc, clase estación',`Ur ${fk(urH)} kV · MCOV ${fk(mcH)} kV · 10 kA · con contador de descargas`,3*nL,'pza');
+ it('Patio de alta tensión','at-tp','Transformador de potencial capacitivo (TP)',`${fk(Vh*1000,0)}/√3 : 115/√3 V · Um ${fk(umH)} kV · BIL ${bilH} kV`,3*nL,'pza');
+ it('Patio de alta tensión','at-89l','Seccionador tripolar de apertura central (89-L)',`Um ${fk(umH)} kV · ${inH} A · ${fk(icH)} kA · mando motorizado`,nL,'juego');
+ if(nL!==nT)it('Patio de alta tensión','at-bar','Barra de alta tensión con aisladores de soporte',`${kv(Vh)} · ≥ ${inH} A · une ${nL===2?'las dos líneas':'la línea'} con ${nT===2?'los dos transformadores':'el transformador'}`,1,'juego');
+ it('Patio de alta tensión','at-52','Interruptor de potencia SF6, tanque vivo (52-T)',`Um ${fk(umH)} kV · ${inH} A · ${fk(icH)} kA · BIL ${bilH} kV`,nT,'pza');
+ it('Patio de alta tensión','at-tc','Transformador de corriente (TC)',`${ctH}:5 A (o :1 A) · núcleos de protección y medición · Um ${fk(umH)} kV`,3*nT,'pza');
+ it('Patio de alta tensión','at-89t','Seccionador tripolar con cuchilla de puesta a tierra (89-T / 89-TT)',`Um ${fk(umH)} kV · ${inH} A · ${fk(icH)} kA`,nT,'juego');
+ it('Patio de alta tensión','at-ais','Cadenas de aisladores, herrajes y conectores de AT',`Para ${kv(Vh)}`,nL,'juego');
+ it('Transformador','tr','Transformador de potencia trifásico con OLTC',`${fk(St)} MVA ONAF (ONAN ≈ 80 %, confirmar) · ${kv(Vh)}/${kv(Vm)} · Dyn1 · Z ${fk(P.z,1)} % · OLTC ±16 × 0,625 % · BIL ${bilH}/${bilM} kV`,nT,'pza');
+ it('Transformador','tr-pr','Pararrayos de MT junto al transformador',`Ur ${fk(urM)} kV · MCOV ${fk(mcM)} kV · 10 kA`,3*nT,'pza');
+ it('Transformador','tr-ac','Aceite, accesorios y monitoreo del transformador','Buchholz, válvula de alivio, termómetros, monitoreo de gases (si se pide)',nT,'juego');
+ it('Media tensión y alimentadores','mt-52','Interruptor principal de MT (52-B)',`Um ${fk(umM)} kV · ${inM} A · ${fk(icM)} kA · vacío o SF6`,nT,'pza');
+ it('Media tensión y alimentadores','mt-89','Seccionador tripolar de MT (89-B)',`Um ${fk(umM)} kV · ${inM} A`,nT,'juego');
+ it('Media tensión y alimentadores','mt-bar','Barra de MT en tubo de aluminio con aisladores de soporte',`${kv(Vm)} · ≥ ${up(IN,1.25*IbM*nT)} A · ≈ 32 m por fase${TP.split?' · en dos secciones':''}`,1,'juego');
+ if(TP.split){it('Media tensión y alimentadores','mt-tie','Interruptor de enlace de barras (52-E)',`Um ${fk(umM)} kV · ${inM} A · ${fk(icM)} kA`,1,'pza');
+  it('Media tensión y alimentadores','mt-tie89','Seccionadores del enlace de barras',`Um ${fk(umM)} kV · ${inM} A`,2,'juego');}
+ if(TP.cap){it('Media tensión y alimentadores','cap-bc','Banco de capacitores en estrella con su estructura',`${TP.capMvar||'Mvar a definir'} · ${kv(Vm)} · con fusibles por unidad y protección de desbalance`,1,'juego');
+  it('Media tensión y alimentadores','cap-52','Interruptor o reconectador del banco de capacitores',`Um ${fk(umM)} kV · apto para maniobra de capacitores`,1,'pza');}
  if(rec){
   it('Media tensión y alimentadores','al-rec','Reconectador trifásico con control electrónico',`Um ${fk(umM)} kV · ${up(IN,Math.max(630,1.5*P.pick51))} A · ${fk(icM)} kA · 50/51/50N/51N/79`,n,'pza');
   it('Media tensión y alimentadores','al-byp','Juego de seccionadores de by-pass del reconectador',`Um ${fk(umM)} kV`,n,'juego');
@@ -62,9 +67,9 @@ function items(P){
  }
  it('Media tensión y alimentadores','al-pr','Pararrayos de salida de alimentador',`Ur ${fk(urM)} kV · MCOV ${fk(mcM)} kV`,3*n,'pza');
  it('Media tensión y alimentadores','al-cab','Conductores, conectores y herrajes de MT','Bajantes, puentes y salidas al pórtico',1,'juego');
- it('Protección, control y medición','pc-87','Relé diferencial de transformador 87T con bloqueo 86T','Con respaldo 50/51 del lado de AT',1,'pza');
+ it('Protección, control y medición','pc-87','Relé diferencial de transformador 87T con bloqueo 86T','Con respaldo 50/51 del lado de AT',nT,'pza');
  if(!rec)it('Protección, control y medición','pc-51','Relé de alimentador 50/51/50N/51N/79',`Arranque 51 ajustado en ${P.pick51} A en este prediseño`,n,'pza');
- it('Protección, control y medición','pc-tab','Tableros de protección y control','Gabinetes con mando, alarmas y borneras',1+Math.ceil(n/2),'pza');
+ it('Protección, control y medición','pc-tab','Tableros de protección y control','Gabinetes con mando, alarmas y borneras',nT+Math.ceil(n/2),'pza');
  it('Protección, control y medición','pc-cab','Cable de control apantallado','Tramos por canaleta desde cada equipo a la caseta',1,'lote');
  if(+st.opt.scada)it('Protección, control y medición','pc-sca','SCADA: RTU o controlador de subestación y comunicaciones','IEC 61850 o DNP3 según la empresa eléctrica',1,'juego');
  if(+st.opt.med)it('Protección, control y medición','pc-med','Medición comercial','Medidor clase 0,2S con TC y TP de medición (si la empresa los exige aparte)',1,'juego');
@@ -231,6 +236,6 @@ function wire(){
  $('preClear').addEventListener('click',e=>{const btn=e.currentTarget;if(!btn.dataset.arm){btn.dataset.arm=1;const old=btn.textContent;btn.textContent='Toca otra vez para borrar';btn.classList.add('warn');setTimeout(()=>{delete btn.dataset.arm;btn.textContent=old;btn.classList.remove('warn');},3500);return;}delete btn.dataset.arm;btn.textContent='Borrar precios y marcas';btn.classList.remove('warn');for(const id in st.row){delete st.row[id].p;delete st.row[id].m;}save();render(lastP);});
  $('preQty').addEventListener('click',()=>{for(const id in st.row){delete st.row[id].q;}save();render(lastP);});
 }
-SUB.pre={update(P){wire();const k=['vat','vmt','mva','z','scc','n','pick51'].map(x=>P[x]).join('|');if(k!==lastKey){lastKey=k;render(Object.assign({},P));
- const s=$('preSub');if(s)s.textContent=`${fk(P.mva)} MVA · ${fk(P.vat)}/${fk(P.vmt)} kV · ${Math.round(P.n)} alimentadores. Cambia la configuración con el botón Configurar y la lista se ajusta.`;}},items,num,parseQuote,match:d=>match(d,idx())};
+SUB.pre={opt(o){Object.assign(st.opt,o||{});save();},update(P){wire();const k=['vat','vmt','mva','z','scc','n','pick51'].map(x=>P[x]).join('|');if(k!==lastKey){lastKey=k;render(Object.assign({},P));
+ const TP=SUB.TOP||{},nT=TP.nT===2?2:1,nF=TP.nF>6&&Math.round(P.n)===6?TP.nF:Math.round(P.n);const s=$('preSub');if(s)s.textContent=`${nT===2?'2 × '+fk(P.mva/2):fk(P.mva)} MVA · ${fk(P.vat)}/${fk(P.vmt)} kV · ${nF} ${nF===1?'alimentador':'alimentadores'}. Cambia la configuración con el botón Configurar y la lista se ajusta.`;}},items,num,parseQuote,match:d=>match(d,idx())};
 })();

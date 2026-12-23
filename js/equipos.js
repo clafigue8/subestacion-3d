@@ -9,6 +9,14 @@ const fmt=(v,d)=>Number(v).toFixed(d).replace('.',',');
 
 /* ---------- catálogo ---------- */
 SUB.EQ={
+ enlace:{n:'Interruptor de enlace de barras',c:'Une las dos secciones de la barra de media tensión',
+  que:'Con la barra partida, cada transformador alimenta su propia sección. El enlace se cierra para pasar la carga de una sección a la otra cuando un transformador sale a mantenimiento, y se abre para limitar la corriente de cortocircuito.',
+  donde:'En el unifilar va en medio de la barra de media tensión, entre las dos secciones.',
+  sim:'Aparece cuando armas la subestación desde un diagrama con barra partida. La simulación de fallas no lo opera.'},
+ capacitor:{n:'Banco de capacitores',c:'Compensación de potencia reactiva',
+  que:'Entrega potencia reactiva a la red de media tensión. Sube el factor de potencia, reduce la corriente en el transformador y ayuda a sostener la tensión en horas de carga alta.',
+  donde:'En el unifilar cuelga de la barra de media tensión como una salida más, con el símbolo de dos placas paralelas.',
+  sim:'Aparece cuando armas la subestación desde un diagrama que lo trae. Su efecto en la tensión no se simula.'},
  linea:{n:'Línea de transmisión',c:'Entrada de alta tensión',
   que:'Trae la energía desde la red de transmisión. Llega al pórtico de entrada sostenida por cadenas de aisladores de retención, con hilos de guarda arriba para recibir los rayos.',
   donde:'Es la primera línea de arriba del unifilar, antes de todos los equipos.',

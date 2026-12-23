@@ -39,3 +39,14 @@ La lista se arma con la configuración elegida y muestra la especificación típ
 El total suma solo las partidas con precio y dice cuántas faltan. Acepta números escritos como 1,234.56 o 1.234,56.
 
 Las especificaciones son valores normalizados para orientar; el diseño final debe verificarse con estudios de cortocircuito, coordinación de protecciones y malla de tierra.
+
+## Armar desde un unifilar
+
+Botón **Desde un unifilar** arriba, o **Cargar un unifilar** en Cotizar. También se abre con la dirección terminada en `#unifilar`.
+
+1. Elegir una imagen o un PDF. Un PDF hecho en computadora trae su texto y se lee directo. Una imagen se lee con **Leer el texto de la imagen** (OCR), que puede equivocarse.
+2. El texto leído queda en **Texto del diagrama**, donde se puede corregir o escribir a mano (por ejemplo "138/34,5 kV, 2 transformadores de 25 MVA, Z 10 %, alimentadores 1 al 8, enlace, banco de capacitores 3 Mvar") y volver a buscar. Cada dato encontrado muestra el pedazo de texto de donde salió.
+3. En **Revisa antes de construir** se ve el unifilar que se va a armar y se corrige lo que no coincida.
+4. **Construir** recarga la página con esa subestación. Los precios y marcas ya escritos se quedan en las partidas que sigan en la lista. **Volver a la subestación tipo** regresa a la de 25 MVA.
+
+Busca: tensiones en kV (pares como 138/34,5 kV o sueltas), MVA (de "25/33 MVA" toma el mayor), impedancia en %, transformadores (T-1, TR-2, "2 transformadores"), alimentadores (ALIM, CIRCUITO, FEEDER, SALIDA, 52-F1…), líneas (LÍNEA, LT, 52-L1…), enlace o acople de barras, capacitores y Mvar, y reconectadores. Los relés que aparezcan se anotan pero no cambian el armado.

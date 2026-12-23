@@ -14,6 +14,9 @@ SUB.scene=function(T,root,U){
  const V=(x,y,z)=>new T.Vector3(x,y,z),V2=(x,y)=>new T.Vector2(x,y);
  const R=rng(23),PI=Math.PI;
  const EQ=SUB.EQ||{};
+ // topología: 1 o 2 líneas, 1 o 2 transformadores, barra simple o partida, banco de capacitores
+ const TP=SUB.TOP||{},nT=TP.nT===2?2:1,nL=TP.nL===2?2:1,SPLIT=!!TP.split&&nT===2,CAP=!!TP.cap;
+ const TZ=nT===2?[-.95,.95]:[0],LZ=nL===2?[-.95,.95]:nT===2?[-.95]:[0],T0=TZ[0];
 
  /* ---------- luz de día, sombras, cielo y entorno ---------- */
  let key=null;
@@ -71,9 +74,9 @@ SUB.scene=function(T,root,U){
  const arrMat=MAT.poly.clone();arrMat.emissive=col(0x9fd0ff);arrMat.emissiveIntensity=0;MAT.arrHV=arrMat;
 
  /* ---------- constructor que une geometrías por material (pocas llamadas de dibujo) ---------- */
- const parts=new Map();
+ const parts=new Map();let OZ=0;
  function add(lay,mk,geo,mx,f){const k=lay+'|'+mk+'|'+(f==null?-1:f);let e=parts.get(k);if(!e){e={lay,mk,f:f==null?-1:f,g:[]};parts.set(k,e);}
-  const g=geo.index?geo.toNonIndexed():geo.clone();if(mx)g.applyMatrix4(mx);e.g.push(g);}
+  const g=geo.index?geo.toNonIndexed():geo.clone();if(mx)g.applyMatrix4(mx);if(OZ)g.translate(0,0,OZ);e.g.push(g);}
  function merge(gs){let n=0;gs.forEach(g=>n+=g.attributes.position.count);const p=new Float32Array(n*3),no=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
   gs.forEach(g=>{p.set(g.attributes.position.array,o*3);if(g.attributes.normal)no.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose();});
   const r=new T.BufferGeometry();r.setAttribute('position',new T.BufferAttribute(p,3));r.setAttribute('normal',new T.BufferAttribute(no,3));r.setAttribute('uv',new T.BufferAttribute(uv,2));r.computeBoundingSphere();return r;}
@@ -106,7 +109,7 @@ SUB.scene=function(T,root,U){
 
  /* ---------- registros para la animación ---------- */
  const paths={},anim={blades:{},lamps:{},fans:[],flashPos:{}},labels=[],eqOf=[];
- CIR.forEach(c=>paths[c]=[[],[],[]]);
+ CIR.forEach(c=>paths[c]=[[],[],[],[],[],[]]);
  function hang(a,b,sag,cir,ph,f,r){const pts=[];const n=14;for(let i=0;i<=n;i++){const u=i/n;pts.push(a.clone().lerp(b,u).add(V(0,-sag*4*u*(1-u),0)));}
   add('conductores','c_'+cir,new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,r||.0042,5,false),null,f);
   if(ph!=null){const P=paths[cir][ph];if(P.length&&P[P.length-1].distanceTo(pts[0])>1e-4)P.push(pts[0].clone());pts.forEach(p=>P.push(p));}}
@@ -181,37 +184,41 @@ SUB.scene=function(T,root,U){
  trench(V(-1.7,0,1.12),V(-1.7,0,-.62));trench(V(-2.75,0,-.62),V(.92,0,-.62));trench(V(1.0,0,-1.55),V(1.0,0,1.55));trench(V(1.0,0,1.55),V(2.0,0,1.55));
 
  /* ---------- caseta de control ---------- */
- {const x=-1.7,z=1.42,w=.82,d=.42,h=.32;box('obra','conc',x,.012,z,w+.06,.025,d+.06);box('obra','cream',x,.025+h/2,z,w,h,d);
+ {const x=-1.7,z=nT===2?1.66:1.42,w=.82,d=.42,h=.32;box('obra','conc',x,.012,z,w+.06,.025,d+.06);box('obra','cream',x,.025+h/2,z,w,h,d);
   box('obra','roof',x,.025+h+.012,z,w+.06,.024,d+.08);box('obra','door',x-.2,.13,z-d/2-.002,.1,.21,.006);box('obra','door',x+.15,.13,z-d/2-.002,.12,.21,.006);
   [-.02,.32].forEach(dx=>box('obra','glass',x+dx-.06,.21,z-d/2-.003,.1,.07,.004));box('obra','cab',x+w/2+.025,.12,z,.05,.08,.1);
   cyl('obra','galv',x+.3,.43,z+.12,.004,.2,null,6);}
 
  /* ---------- mástiles de blindaje ---------- */
- const MASTS=[V(-.95,0,-1.35),V(2.75,0,-1.8),V(-2.4,0,1.75)];
+ const MASTS=nT===2?[V(-.95,0,-1.85),V(2.75,0,-1.8),V(-2.55,0,1.9),V(.05,0,0)]:[V(-.95,0,-1.35),V(2.75,0,-1.8),V(-2.4,0,1.75)];
  MASTS.forEach(p=>{footing(p.x,p.z,.1);lattice(V(p.x,0,p.z),V(p.x,1.5,p.z),.09,'estructuras');cyl('estructuras','galv',p.x,1.62,p.z,.005,.24,null,6);});
 
  /* ---------- línea de entrada y pórtico de AT ---------- */
  const GX=-2.85;
- [-.6,.6].forEach(z=>{footing(GX,z,.12);lattice(V(GX,0,z),V(GX,1.28,z),.1,'estructuras');lattice(V(GX,1.28,z),V(GX,1.5,z),.06,'estructuras');});
- lattice(V(GX,1.24,-.65),V(GX,1.24,.65),.08,'estructuras');
  const hvIn=[];
- HVZ.forEach((z,i)=>{// cadena de aisladores de retención
-  for(let k=0;k<9;k++)add('equipos','porc',discGeo,mt(GX-.03-k*.0145,1.2,z,1,1,1,0,0,PI/2));
-  box('equipos','galv',GX-.01,1.2,z,.02,.01,.01);const a=V(GX-.165,1.2,z);
-  hang(V(-6.5,1.42,z*1.15),a,.12,'hv',i);hvIn.push(V(GX+.01,1.2,z));through('hv',i,a,hvIn[i]);});
- // hilos de guarda
- [-.6,.6].forEach(z=>seg(V(GX,1.5,z),V(-6.5,1.65,z*1.2),.0016,'conductores','galv',null,4));
-
+ LZ.forEach((lz,li)=>{
+  [lz-.6,lz+.6].forEach(z=>{footing(GX,z,.12);lattice(V(GX,0,z),V(GX,1.28,z),.1,'estructuras');lattice(V(GX,1.28,z),V(GX,1.5,z),.06,'estructuras');});
+  lattice(V(GX,1.24,lz-.65),V(GX,1.24,lz+.65),.08,'estructuras');
+  HVZ.forEach((z0,i)=>{const z=lz+z0;// cadena de aisladores de retención
+   for(let k=0;k<9;k++)add('equipos','porc',discGeo,mt(GX-.03-k*.0145,1.2,z,1,1,1,0,0,PI/2));
+   box('equipos','galv',GX-.01,1.2,z,.02,.01,.01);const a=V(GX-.165,1.2,z);
+   hang(V(-6.5,1.42,lz*1.1+z0*1.15),a,.12,'hv',li*3+i);hvIn.push(V(GX+.01,1.2,z));through('hv',li*3+i,a,hvIn[li*3+i]);});
+  // hilos de guarda
+  [lz-.6,lz+.6].forEach(z=>seg(V(GX,1.5,z),V(-6.5,1.65,lz*1.1+(z-lz)*1.2),.0016,'conductores','galv',null,4));});
+ // barra de AT cuando el número de líneas y de transformadores no coincide
+ const HVBUS=nL!==nT||LZ.some((z,i)=>z!==TZ[i]),HBX=[GX+.13,GX+.19,GX+.25],HBY=.92;
+ if(HVBUS){const zz=[...LZ,...TZ],z0=Math.min(...zz)-.34,z1=Math.max(...zz)+.34;
+  HBX.forEach((x,i)=>{cyl('equipos','alu',x,HBY,(z0+z1)/2,.006,z1-z0,null,10,PI/2,0);
+   for(let z=z0+.05;z<=z1-.05+1e-6;z+=(z1-z0-.1)/4){if(i===1){footing(x,z,.08);lattice(V(x,0,z),V(x,HBY-.16,z),.05,'estructuras');box('estructuras','galv',x,HBY-.16,z,.2,.014,.03);}
+    ins('equipos','porc',x,HBY-.155,z,.13,.008,.016,9);}});}
  /* ---------- bahía de alta tensión ---------- */
- const arrT=HVZ.map(z=>arrester(-2.55,z,.26,'equipos','arrHV'));
- const cvtT=HVZ.map(z=>cvt(-2.27,z));
- const dL=disconnect('L',-1.92,HVZ,.26,1,null,false);
- const brT=liveTank('T',-1.45,HVZ);
- const ctT=HVZ.map(z=>ct(-1.05,z));
- const dT=disconnect('T',-.62,HVZ,.26,1,null,true);
+ const BAY=TZ.map((tz,k)=>{const zs=HVZ.map(z=>z+tz),sx=k?String(k+1):'';
+  return{tz,zs,arrT:zs.map(z=>arrester(-2.55,z,.26,'equipos','arrHV')),cvtT:zs.map(z=>cvt(-2.27,z)),dL:disconnect('L'+sx,-1.92,zs,.26,1,null,false),
+   brT:liveTank('T'+sx,-1.45,zs),ctT:zs.map(z=>ct(-1.05,z)),dT:disconnect('T'+sx,-.62,zs,.26,1,null,true)};});
 
  /* ---------- transformador de potencia ---------- */
- const TW=.38,TD=.62,TB=.05,TH=.34,TT=TB+TH;
+ const TW=.38,TD=.62,TB=.05,TH=.34,TT=TB+TH,HVB=[],LVB=[];
+ TZ.forEach(tz=>{OZ=tz;
  box('obra','conc',0,.015,0,.82,.03,1.34);
  [[-.42,0,.035,1.34],[.42,0,.035,1.34],[0,-.68,.87,.035],[0,.68,.87,.035]].forEach(([x,z,w,d])=>box('obra','conc',x,.035,z,w,.04,d));
  [-.12,.12].forEach(x=>box('trafo','tank',x,.04,0,.05,.02,TD+.04));
@@ -225,7 +232,7 @@ SUB.scene=function(T,root,U){
   [TB+.04,TB+.3].forEach(y=>{cyl('trafo','tank',0,y,(z0+zo)/2+sd*.01,.012,.32,null,10,0,PI/2);cyl('trafo','tank',.0,y,z0+sd*.025,.012,.05,null,10,PI/2,0);});
   [-.08,.08].forEach(x=>fanPos.push({x,y:TB+.18,z:zo+sd*.03,sd}));});
  fanPos.forEach(p=>{add('trafo','tank',new T.TorusGeometry(.05,.006,8,28),mt(p.x,p.y,p.z,1,1,1,0,0,0));box('trafo','tank',p.x,p.y,p.z-p.sd*.015,.012,.012,.03);
-  const g=new T.Group();g.position.set(p.x,p.y,p.z);for(let k=0;k<5;k++){const b=new T.Mesh(UB,MAT.tank);b.scale.set(.016,.045,.003);b.position.y=.024;const h=new T.Group();h.rotation.z=k*PI*2/5;b.rotation.y=.4;h.add(b);g.add(h);}
+  const g=new T.Group();g.position.set(p.x,p.y,p.z+tz);for(let k=0;k<5;k++){const b=new T.Mesh(UB,MAT.tank);b.scale.set(.016,.045,.003);b.position.y=.024;const h=new T.Group();h.rotation.z=k*PI*2/5;b.rotation.y=.4;h.add(b);g.add(h);}
   const hub=new T.Mesh(ucyl(10),MAT.dark);hub.scale.set(.008,.01,.008);hub.rotation.x=PI/2;g.add(hub);root.add(g);anim.fans.push(g);});
  // tanque conservador, Buchholz y alivio de presión
  cyl('trafo','tank',0,.56,.36,.05,.32,null,20,0,PI/2);[-.11,.11].forEach(x=>seg(V(x,TT,.29),V(x,.53,.36),.006,'trafo','tank',null,6));
@@ -240,22 +247,36 @@ SUB.scene=function(T,root,U){
  legZ.forEach(z=>{box('trafo','core',0,.22,z,.08,.26,.08);cyl('trafo','wlv',0,.22,z,.052,.21,null,28);cyl('trafo','whv',0,.22,z,.078,.21,null,32);});
  box('trafo','core',0,.08,0,.08,.045,.48);box('trafo','core',0,.36,0,.08,.045,.48);
  // boquillas
- const hvB=[],lvB=[];
- [-.18,0,.18].forEach((z,i)=>{const x=-.1;cyl('trafo','tank',x,TT+.025,z,.03,.04,null,16);ins('equipos','porc',x,TT+.045,z,.25,.013,.026,13);cyl('equipos','alu',x,TT+.305,z,.014,.025,null,12);hvB.push(V(x,TT+.32,z));
-  const x2=.1,z2=[-.12,0,.12][i];cyl('trafo','tank',x2,TT+.02,z2,.022,.03,null,14);ins('equipos','porc',x2,TT+.035,z2,.12,.01,.019,7);cyl('equipos','alu',x2,TT+.16,z2,.01,.02,null,10);lvB.push(V(x2,TT+.172,z2));});
+ const hvB=[],lvB=[];HVB.push(hvB);LVB.push(lvB);
+ [-.18,0,.18].forEach((z,i)=>{const x=-.1;cyl('trafo','tank',x,TT+.025,z,.03,.04,null,16);ins('equipos','porc',x,TT+.045,z,.25,.013,.026,13);cyl('equipos','alu',x,TT+.305,z,.014,.025,null,12);hvB.push(V(x,TT+.32,z+tz));
+  const x2=.1,z2=[-.12,0,.12][i];cyl('trafo','tank',x2,TT+.02,z2,.022,.03,null,14);ins('equipos','porc',x2,TT+.035,z2,.12,.01,.019,7);cyl('equipos','alu',x2,TT+.16,z2,.01,.02,null,10);lvB.push(V(x2,TT+.172,z2+tz));});
  ins('equipos','porc',.13,TT+.03,.24,.08,.008,.015,5);
  // pararrayos de MT junto al transformador
  [-.12,0,.12].forEach(z=>{ins('equipos','poly',.2,TT+.015,z,.07,.007,.013,6);});
+ OZ=0;});
+ const hvB=HVB[0];
 
  /* ---------- media tensión: interruptor principal, seccionador y barra ---------- */
  const MVZ=[-.1,0,.1];
- const brB=deadTank('B',.53,MVZ);
- const dB=disconnect('B',.8,MVZ,.22,.55,null,false);
+ const MAIN=TZ.map((tz,k)=>{const zs=MVZ.map(z=>z+tz),sx=k?String(k+1):'';return{zs,brB:deadTank('B'+sx,.53,zs),dB:disconnect('B'+sx,.8,zs,.22,.55,null,false)};});
  const BX=[1.15,1.25,1.35],BY=.42;
  // estructura de la barra
  [-1.55,-.78,0,.78,1.55].forEach(z=>{[1.08,1.42].forEach(x=>{footing(x,z,.05);cyl('estructuras','galv',x,.15,z,.008,.3,null,8);});box('estructuras','galv',1.25,.305,z,.4,.018,.03);
   BX.forEach(x=>ins('equipos','porc',x,.314,z,.1,.007,.014,7));});
- BX.forEach(x=>cyl('equipos','alu',x,BY,0,.0075,3.2,null,12,PI/2,0));
+ if(SPLIT){// barra partida: dos secciones y un interruptor de enlace en el centro
+  BX.forEach(x=>{cyl('equipos','alu',x,BY,-.895,.0075,1.41,null,12,PI/2,0);cyl('equipos','alu',x,BY,.895,.0075,1.41,null,12,PI/2,0);});
+  box('equipos','cab',1.25,.2,0,.34,.11,.11);box('equipos','cab',1.25,.262,0,.3,.014,.13);lamps('E',1.43,.22,0,'z');
+  BX.forEach(x=>{ins('equipos','porc',x,.262,-.07,.11,.008,.015,7);ins('equipos','porc',x,.262,.07,.11,.008,.015,7);
+   seg(V(x,.372,-.07),V(x,BY,-.19),.0035,'conductores','alu',null,5);seg(V(x,.372,.07),V(x,BY,.19),.0035,'conductores','alu',null,5);});}
+ else BX.forEach(x=>cyl('equipos','alu',x,BY,0,.0075,3.2,null,12,PI/2,0));
+ if(CAP){// banco de capacitores en estrella con su estructura, junto a la barra
+  const cx=1.98,cz=1.78;
+  [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>{footing(cx+a*.16,cz+b*.1,.04);cyl('estructuras','galv',cx+a*.16,.12,cz+b*.1,.008,.24,null,8);});
+  [.12,.24].forEach(y=>box('estructuras','galv',cx,y,cz,.36,.014,.24));
+  for(let r=0;r<3;r++)for(let c=0;c<4;c++)[.13,.25].forEach(y=>{const x=cx-.12+c*.08,z=cz-.07+r*.07;box('equipos','cab',x,y+.045,z,.05,.07,.03);ins('equipos','porc',x,y+.08,z,.035,.004,.008,3);});
+  BX.forEach((x,i)=>seg(V(x,BY,1.58),V(cx-.18+i*.04,.36,cz-.1),.0035,'conductores','alu',null,5));
+  ins('equipos','porc',cx+.2,.012,cz+.14,.14,.008,.016,8);}
+
  // pórtico de salidas
  const OX=2.52,FZs=[-1.25,-.75,-.25,.25,.75,1.25];
  [-1.5,-1.0,-.5,0,.5,1.0,1.5].forEach(z=>{footing(OX,z,.07);lattice(V(OX,0,z),V(OX,.78,z),.06,'estructuras');});
@@ -264,13 +285,17 @@ SUB.scene=function(T,root,U){
  FZs.forEach(z=>{cyl('base','conc',3.75,.47,z,.012,.94,null,10);box('base','wood',3.75,.86,z,.02,.02,.32);});
 
  /* ---------- conexiones de AT (por fase) ---------- */
- HVZ.forEach((z,i)=>{
-  hang(hvIn[i],arrT[i],.08,'hv',i);hang(arrT[i],cvtT[i],.03,'hv',i);hang(cvtT[i],dL.terms[i][0],.03,'hv',i);through('hv',i,dL.terms[i][0],dL.terms[i][1]);
-  hang(dL.terms[i][1],brT[i][0],.04,'hv',i);through('hv',i,brT[i][0],brT[i][1]);hang(brT[i][1],ctT[i][0],.04,'hv',i);through('hv',i,ctT[i][0],ctT[i][1]);
-  hang(ctT[i][1],dT.terms[i][0],.03,'hv',i);through('hv',i,dT.terms[i][0],dT.terms[i][1]);hang(dT.terms[i][1],hvB[i],.05,'hv',i);
+ BAY.forEach((b,k)=>{const M_=MAIN[k],hb=HVB[k],lb=LVB[k],li=LZ.indexOf(b.tz);
+ HVZ.forEach((z,i)=>{const ph=k*3+i;
+  if(!HVBUS)hang(hvIn[li*3+i],b.arrT[i],.08,'hv',ph);
+  else{const tp=V(HBX[i],HBY,b.zs[i]);if(k===0)LZ.forEach((lz,l)=>hang(hvIn[l*3+i],V(HBX[i],HBY,lz+HVZ[i]),.06,'hv',l===0?ph:null));
+   through('hv',ph,V(HBX[i],HBY,LZ[0]+HVZ[i]),tp);hang(tp,b.arrT[i],.04,'hv',ph);}
+  hang(b.arrT[i],b.cvtT[i],.03,'hv',ph);hang(b.cvtT[i],b.dL.terms[i][0],.03,'hv',ph);through('hv',ph,b.dL.terms[i][0],b.dL.terms[i][1]);
+  hang(b.dL.terms[i][1],b.brT[i][0],.04,'hv',ph);through('hv',ph,b.brT[i][0],b.brT[i][1]);hang(b.brT[i][1],b.ctT[i][0],.04,'hv',ph);through('hv',ph,b.ctT[i][0],b.ctT[i][1]);
+  hang(b.ctT[i][1],b.dT.terms[i][0],.03,'hv',ph);through('hv',ph,b.dT.terms[i][0],b.dT.terms[i][1]);hang(b.dT.terms[i][1],hb[i],.05,'hv',ph);
   // MT
-  hang(lvB[i],brB[i][0],.03,'mv',i);through('mv',i,brB[i][0],brB[i][1]);hang(brB[i][1],dB.terms[i][0],.02,'mv',i);through('mv',i,dB.terms[i][0],dB.terms[i][1]);
-  hang(dB.terms[i][1],V(BX[i],BY,MVZ[i]),.03,'mv',i);});
+  hang(lb[i],M_.brB[i][0],.03,'mv',ph);through('mv',ph,M_.brB[i][0],M_.brB[i][1]);hang(M_.brB[i][1],M_.dB.terms[i][0],.02,'mv',ph);through('mv',ph,M_.dB.terms[i][0],M_.dB.terms[i][1]);
+  hang(M_.dB.terms[i][1],V(BX[i],BY,M_.zs[i]),.03,'mv',ph);});});
 
  /* ---------- alimentadores ---------- */
  const feeders=[];
@@ -278,7 +303,7 @@ SUB.scene=function(T,root,U){
   const d=disconnect('f'+j,1.62,zs,.2,.55,j,false);
   const b=deadTank('f'+j,2.0,zs,j);
   const outs=zs.map((z,i)=>{ins('equipos','porc',OX,.778,z,.07,.007,.014,5,j);return V(OX,.85,z);});
-  zs.forEach((z,i)=>{const bp=V(BX[i],BY,z);through(cir,i,V(BX[i],BY,MVZ[i]),bp);
+  zs.forEach((z,i)=>{const bp=V(BX[i],BY,z);through(cir,i,V(BX[i],BY,MVZ[i]+(SPLIT?(z<0?TZ[0]:TZ[TZ.length-1]):TZ.length>1?TZ[z<0?0:1]:0)),bp);
    hang(bp,d.terms[i][0],.02,cir,i,j);through(cir,i,d.terms[i][0],d.terms[i][1]);hang(d.terms[i][1],b[i][0],.02,cir,i,j);through(cir,i,b[i][0],b[i][1]);
    hang(b[i][1],outs[i],.04,cir,i,j);
    // pararrayos de salida en el pórtico
@@ -294,8 +319,8 @@ SUB.scene=function(T,root,U){
   for(let x=-gx/2;x<=gx/2+1e-6;x+=sp*2)[-gz/2,gz/2].forEach(z=>seg(V(x,y,z),V(x,y-.25,z),.004,'malla','cu',null,5));
   [-gz/2,gz/2].forEach(()=>{});
   // bajantes de los equipos a la malla
-  [[-2.55],[-2.27],[-1.92],[-1.45],[-1.05],[-.62]].forEach(([x])=>HVZ.forEach(z=>seg(V(x+.02,.25,z),V(x+.02,y,z),.0025,'malla','cu',null,4)));
-  seg(V(.17,.1,.0),V(.17,y,.0),.004,'malla','cu',null,4);}
+  [[-2.55],[-2.27],[-1.92],[-1.45],[-1.05],[-.62]].forEach(([x])=>TZ.forEach(tz=>HVZ.forEach(z=>seg(V(x+.02,.25,z+tz),V(x+.02,y,z+tz),.0025,'malla','cu',null,4))));
+  TZ.forEach(tz=>seg(V(.17,.1,tz),V(.17,y,tz),.004,'malla','cu',null,4));}
 
  /* ---------- construir mallas unidas ---------- */
  const byLay={};
@@ -331,18 +356,21 @@ SUB.scene=function(T,root,U){
 
  /* ---------- etiquetas ---------- */
  const L=(t,p,c,fo,z,eq)=>{labels.push([t,p,c,fo,z]);eqOf.push(eq);};
- L('Línea AT',[-3.2,1.55,0],'o',[-2.9,1.0,0],.22,'linea');
- L('Pararrayos',[-2.55,.62,-.45],'d',[-2.5,.35,-.15],.1,'pararrayos');
- L('TP',[-2.27,.75,.45],'d',[-2.27,.42,.2],.1,'tp');
- L('Seccionador',[-1.92,.66,-.5],'d',[-1.92,.42,-.2],.11,'seccionador');
- L('Interruptor AT',[-1.45,.86,.45],'o',[-1.45,.45,.1],.12,'interruptor');
- L('TC',[-1.05,.75,-.48],'d',[-1.05,.45,-.2],.1,'tc');
- L('Transformador',[0,.9,-.6],'o',[0,.35,0],.18,'transformador');
+ L('Línea AT',[-3.2,1.55,LZ[0]],'o',[-2.9,1.0,LZ[0]],.22,'linea');
+ L('Pararrayos',[-2.55,.62,-.45+T0],'d',[-2.5,.35,-.15+T0],.1,'pararrayos');
+ L('TP',[-2.27,.75,.45+T0],'d',[-2.27,.42,.2+T0],.1,'tp');
+ L('Seccionador',[-1.92,.66,-.5+T0],'d',[-1.92,.42,-.2+T0],.11,'seccionador');
+ L('Interruptor AT',[-1.45,.86,.45+T0],'o',[-1.45,.45,.1+T0],.12,'interruptor');
+ L('TC',[-1.05,.75,-.48+T0],'d',[-1.05,.45,-.2+T0],.1,'tc');
+ L(nT===2?'Transformador 1':'Transformador',[0,.9,-.6+T0],'o',[0,.35,0+T0],.18,'transformador');
  L('Barra MT',[1.25,.62,-1.7],'d',[1.25,.4,-1.1],.14,'barra');
  L('Alimentador 1',[2.0,.62,-1.55],'o',[2.0,.4,-1.25],.12,'alimentador');
  L('Malla de tierra',[.6,.12,-1.9],'',[.6,.05,-1.4],.25,'malla');
- L('Caseta de control',[-1.7,.6,1.42],'',[-1.7,.2,1.42],.18,'caseta');
- L('Blindaje',[-.95,1.72,-1.35],'',[-.95,1.0,-1.35],.28,'blindaje');
+ L('Caseta de control',[-1.7,.6,nT===2?1.66:1.42],'',[-1.7,.2,nT===2?1.66:1.42],.18,'caseta');
+ L('Blindaje',[-.95,1.72,nT===2?-1.85:-1.35],'',[-.95,1.0,nT===2?-1.85:-1.35],.28,'blindaje');
+ if(nT===2)L('Transformador 2',[0,.9,TZ[1]+.6],'o',[0,.35,TZ[1]],.18,'transformador');
+ if(SPLIT)L('Enlace de barras',[1.25,.55,.35],'o',[1.25,.25,0],.12,'enlace');
+ if(CAP)L('Banco de capacitores',[1.98,.62,1.78],'',[1.98,.25,1.78],.14,'capacitor');
  SUB.labelEq=eqOf;
 
  /* ---------- capas, detalle y visibilidad ---------- */
@@ -375,7 +403,7 @@ SUB.scene=function(T,root,U){
   start:{t:[-.4,.3,0],z:.62,rx:.5,ry:.55},startPortrait:{t:[-.2,.2,0],z:.5,rx:.8},
   layers:[{id:'equipos',name:'Equipos'},{id:'estructuras',name:'Estructuras'},{id:'conductores',name:'Conductores'},{id:'flujo',name:'Flujo de potencia'},{id:'malla',name:'Malla de tierra',on:false},{id:'obra',name:'Obra civil y cerca'},{id:'etiquetas',name:'Etiquetas'}],
   setLayer,setDetail,
-  cut:{label:'Corte del transformador: núcleo y devanados',center:[0,.22,0],depth:.5},
+  cut:{label:'Corte del transformador: núcleo y devanados',center:[0,.22,T0],depth:.5},
   labels,
   update(M,P,dt,sdt){
    const S=M.st,C=M.C;if(!S||!C)return;const t=M.t;
@@ -384,9 +412,9 @@ SUB.scene=function(T,root,U){
    const step=Math.min(1,dt*1.6);
    for(const id in anim.blades){const b=anim.blades[id],tg=(id==='L'?S.dsc.L:id==='T'?S.dsc.T:id==='B'?S.dsc.B:1)?0:1;
     b.a+=clamp(tg-b.a,-step,step);b.piv.forEach(g=>g.rotation.y=b.a*PI/2*.98);
-    if(b.gnd.length){const gt=S.dsc.TT?1:0;b.g+=clamp(gt-b.g,-step,step);b.gnd.forEach(g=>g.rotation.z=-PI/2+.05+b.g*(PI/2-.05));}}
+    if(b.gnd.length){const gt=id==='T'&&S.dsc.TT?1:0;b.g+=clamp(gt-b.g,-step,step);b.gnd.forEach(g=>g.rotation.z=-PI/2+.05+b.g*(PI/2-.05));}}
    // lámparas: rojo = cerrado, verde = abierto
-   for(const id in anim.lamps){const l=anim.lamps[id],c=id==='T'?S.brk.T:id==='B'?S.brk.B:S.brk.f[+id.slice(1)];
+   for(const id in anim.lamps){const l=anim.lamps[id],c=id==='T'?S.brk.T:id==='B'?S.brk.B:id[0]==='f'?S.brk.f[+id.slice(1)]:1;
     l.r.material.color.setRGB(c?1:.18,c?.22:.05,c?.18:.05);l.g.material.color.setRGB(c?.04:.2,c?.15:1,c?.06:.36);}
    // ventiladores
    anim.fans.forEach((g,i)=>{g.userData.w=(g.userData.w||0)+((M.fans?28:0)-(g.userData.w||0))*Math.min(1,dt*.8);g.rotation.z+=g.userData.w*dt*(i%2?1:-1);});
@@ -408,8 +436,8 @@ SUB.scene=function(T,root,U){
    if(A){const fz=feeders[0].zs,fl=.75+.25*Math.random();let p0,n=0;
     if(A.type===1){p0=V(4.6,.86,fz[1]);n=jag(arcGeo,V(4.6,.85,fz[0]),V(4.6,.85,fz[1]),7,.03);n=jag(arcGeo,V(4.6,.85,fz[1]),V(4.6,.85,fz[2]),7,.03,n);}
     else if(A.type===2){p0=V(4.6,.6,fz[0]);n=jag(arcGeo,V(4.6,.85,fz[0]),V(4.65,.02,fz[0]-.05),14,.06);}
-    else if(A.type===3){p0=V(0,.25,0);n=jag(arcGeo,V(-.02,.2,-.18),V(.03,.3,.18),9,.05);}
-    else{p0=V(-.1,.55,0);n=jag(arcGeo,hvB[1],V(-.1,TT+.02,0),9,.04);}
+    else if(A.type===3){p0=V(0,.25,T0);n=jag(arcGeo,V(-.02,.2,T0-.18),V(.03,.3,T0+.18),9,.05);}
+    else{p0=V(-.1,.55,T0);n=jag(arcGeo,hvB[1],V(-.1,TT+.02,T0),9,.04);}
     arcGeo.setDrawRange(0,n*2);arcGeo.attributes.position.needsUpdate=true;arcLine.visible=true;
     arcGlow.position.copy(p0);arcCore.position.copy(p0);arcGlow.visible=arcCore.visible=true;arcGlow.scale.setScalar(.45*fl);arcCore.scale.setScalar(.12*fl);
     pl.position.copy(p0);pl.intensity=3*fl;}
@@ -423,7 +451,7 @@ SUB.scene=function(T,root,U){
    if(hemi)hemi.intensity=.75+(tb>=0&&tb<.05?1.2:0);
    // humo después de una falla interna
    const ts=t-S.smokeT;smoke.forEach((s,i)=>{const u=(ts-s.d*.5);if(ts<0||ts>9||u<0){s.m.visible=false;return;}const v=(u%4)/4;s.m.visible=true;
-    s.m.position.set(s.o.x,.45+v*.9,s.o.z);s.m.scale.setScalar(.12+v*.45);s.m.material.opacity=.55*(1-v)*Math.min(1,(9-ts)/2);});
+    s.m.position.set(s.o.x,.45+v*.9,s.o.z+T0);s.m.scale.setScalar(.12+v*.45);s.m.material.opacity=.55*(1-v)*Math.min(1,(9-ts)/2);});
    tPrev=t;
   }
  };

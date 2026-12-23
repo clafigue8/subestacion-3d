@@ -8,7 +8,8 @@ por escrito de la autora.
 
 Que el repositorio se pueda ver públicamente no otorga ninguna licencia.
 
-Los componentes de terceros que se usan (three.js, licencia MIT; tipografías Inter
-e Inter Tight, licencia SIL Open Font) conservan sus propias licencias y avisos,
+Los componentes de terceros que se usan (three.js, licencia MIT; pdf.js y
+Tesseract.js, licencia Apache 2.0; tipografías Inter e Inter Tight, licencia
+SIL Open Font) conservan sus propias licencias y avisos,
 que se listan en CREDITOS.md. Esas licencias cubren solo esos componentes, no el
 trabajo propio de este repositorio.

@@ -22,7 +22,7 @@ function calc(P){
  const D3=Math.hypot(rf,z1+xl),if3=IbM/D3,v3=Math.hypot(rf,xl)/D3;
  // falla de fase a tierra: secuencias positiva, negativa y cero (Dyn: Z0 de la barra = Zt; Z0 de la línea = 3·Z1)
  const X=2*z1+2*xl+zt+3*xl,Rr=3*rf,D1=Math.hypot(X,Rr),if1=3*IbM/D1,v1=Math.hypot(Rr,X-(2*z1+zt))/D1;
- const n=clamp(Math.round(P.n),2,6),ws=W.slice(0,n),sw=ws.reduce((a,b)=>a+b,0),sh=ws.map(w=>w/sw);
+ const n=clamp(Math.round(P.n),1,6),ws=W.slice(0,n),sw=ws.reduce((a,b)=>a+b,0),sh=ws.map(w=>w/sw);
  const sinp=Math.sqrt(Math.max(0,1-P.fp*P.fp));
  const vraw=1-z1*(P.carga/100)*sinp-.25*z1*(P.carga/100)*P.fp*.1;
  const BIL={69:350,138:650,230:900}[Vh]||650,bil=BIL/(Vh*Math.SQRT2/SQ3);
@@ -193,7 +193,7 @@ Engine.register({
   scc:{label:'Potencia de cortocircuito de la red',unit:'MVA',min:300,max:10000,step:100,hint:'Qué tan fuerte es la red que alimenta',help:'Dato que entrega el operador de la red'},
   carga:{label:'Carga',unit:'%',min:0,max:130,step:1,hint:'Sobre 65 % arrancan los ventiladores',help:'Porcentaje de la capacidad del transformador'},
   fp:{label:'Factor de potencia',unit:'',min:.7,max:1,step:.01,dp:2,hint:'Más bajo = más caída de tensión',help:'Típico: 0,85 a 0,95'},
-  n:{label:'Alimentadores',unit:'',min:2,max:6,step:1,hint:'Salidas de media tensión',help:'De 2 a 6 salidas'},
+  n:{label:'Alimentadores',unit:'',min:1,max:6,step:1,hint:'Salidas de media tensión',help:'De 1 a 6 salidas'},
   pick51:{label:'Arranque del relé 51',unit:'A',min:100,max:1200,step:10,hint:'Sobre la carga máxima del alimentador',help:'La tierra (51N) usa el 30 % de este valor'},
   pick50:{label:'Ajuste instantáneo 50',unit:'A',min:1000,max:20000,step:100,hint:'Arriba de esto dispara sin retardo',help:'La tierra (50N) usa el 50 % de este valor'},
   tms:{label:'Dial de tiempo (TMS)',unit:'',min:.05,max:1,step:.01,dp:2,hint:'Curva IEC normal inversa',help:'Más alto = disparo más lento'},

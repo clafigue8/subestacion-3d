@@ -1,6 +1,6 @@
 # Subestación eléctrica 3D
 
-Simulador educativo de una subestación de distribución de 138/34,5 kV y 25 MVA, con prediseño y lista de equipos para cotizar.
+Simulador educativo de una subestación de distribución (por defecto 138/34,5 kV y 25 MVA), con prediseño y lista de equipos para cotizar. También arma la subestación de un diagrama unifilar que se carga en imagen o PDF.
 
 Sitio: https://clafigue8.github.io/subestacion-3d/
 
@@ -16,7 +16,16 @@ Abre ya configurada, con la subestación a pantalla completa. Al lado (abajo, co
 - **Simulación:** flujo de carga con OLTC y ventiladores, cortocircuito trifásico y a tierra calculados con componentes simétricas, relés 50/51 y 50N/51N con curva IEC inversa normal, recierre 79, diferencial 87T con bloqueo 86, rayos con y sin pararrayos y la secuencia de maniobra para mantenimiento. Lleva registro de eventos con su tiempo.
 - **Cotizar:** la lista de equipos se arma con la configuración elegida y sus especificaciones. Precios y marcas vienen vacíos: se escriben uno por uno, o se pega una cotización completa o parcial (de Excel, PDF o correo) y el simulador encuentra la partida de cada línea, muestra lo que encontró para revisarlo y luego llena precio, cantidad, marca y proveedor. La cotización tipo se copia para Excel o correo, se descarga en CSV o se imprime para pedir precios. El total suma solo lo que se escribió. Los datos se guardan en el navegador.
 
+- **Desde un unifilar:** se carga una imagen o un PDF del diagrama y se lee su texto en el mismo navegador (el archivo no se sube a ningún lado). Con lo que encuentra llena una revisión editable con un unifilar dibujado; al confirmar, arma esa subestación en 3D y ajusta la cotización.
+
 No incluye precios de ningún proveedor.
+
+### Qué puede leer el lector de unifilares
+
+- **Lee bien:** el texto de un PDF hecho en computadora (AutoCAD, Visio, Word): tensiones en kV, potencia en MVA, impedancia en %, etiquetas como T-1, 52-F3, Alimentador 4, Línea 1, enlace, banco de capacitores, reconectador y relés.
+- **Lee con errores:** fotos, capturas y PDF escaneados, con OCR (Tesseract.js). Textos pequeños, girados o a mano salen mal o no salen. El OCR necesita descargar sus datos, así que funciona en el sitio publicado y no en vistas previas que bloquean descargas.
+- **No reconoce:** los símbolos dibujados. Cuenta los equipos por sus etiquetas, así que siempre hay una revisión para corregir antes de construir.
+- **Lo que arma:** 1 o 2 líneas de entrada, 1 o 2 transformadores, barra simple o partida con enlace (con 2 transformadores), de 1 a 12 alimentadores (el 3D dibuja hasta 6; la cotización cuenta todos) y banco de capacitores. Las tensiones se ajustan a 69, 138 o 230 kV y a 13,8, 24,9 o 34,5 kV. En la simulación eléctrica, dos transformadores se calculan como uno equivalente en paralelo.
 
 ## Estructura
 
@@ -28,6 +37,7 @@ No incluye precios de ningún proveedor.
 - `js/equipos.js`: fichas de los equipos y diagrama unifilar.
 - `js/prediseno.js`: lista para cotizar y lector de cotizaciones pegadas.
 - `js/panel.js`: panel con las pestañas Simular y Cotizar, y hoja del celular.
+- `js/diagrama.js`: lector de unifilares en imagen o PDF, revisión y topología de la escena.
 - `docs/subestacion.md`: guía del modelo y de cómo usarlo.
 - `capturas/`: imágenes generadas con el propio simulador.
 

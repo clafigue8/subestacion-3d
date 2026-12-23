@@ -7,9 +7,11 @@ Subestación eléctrica 3D, prototipo educativo. Última revisión: 23 de diciem
 | Recurso | Uso | Licencia | Fuente |
 |---|---|---|---|
 | three.js r128 | Motor de render 3D (se carga desde cdnjs, no se modifica) | MIT, © 2010-2021 three.js authors | https://github.com/mrdoob/three.js |
+| pdf.js 3.11.174 (Mozilla) | Leer y dibujar el PDF del unifilar que carga el usuario. Se descarga de cdnjs solo al abrir un PDF, no se modifica | Apache License 2.0 | https://github.com/mozilla/pdf.js |
+| Tesseract.js 5.1.1 y datos de idioma español | Leer el texto de una imagen del unifilar (OCR). Se descarga solo al tocar "Leer el texto de la imagen", no se modifica | Apache License 2.0 | https://github.com/naptha/tesseract.js |
 | Inter e Inter Tight | Tipografías de la interfaz | SIL Open Font License 1.1 | https://rsms.me/inter |
 
-La licencia MIT permite uso comercial, modificación y distribución, siempre que se conserve el aviso de copyright. La OFL permite usar las fuentes en productos comerciales; lo único que no permite es vender las fuentes por sí solas.
+Las licencias MIT y Apache 2.0 permiten uso comercial, modificación y distribución, siempre que se conserve el aviso de copyright. La OFL permite usar las fuentes en productos comerciales; lo único que no permite es vender las fuentes por sí solas.
 
 ## Programado desde cero para este proyecto
 
@@ -17,6 +19,7 @@ La licencia MIT permite uso comercial, modificación y distribución, siempre qu
 - Protecciones: curvas IEC inversa normal para 50/51 y 50N/51N, recierre 79, diferencial 87T y bloqueo 86.
 - Geometría de todos los equipos (pararrayos, transformadores de medida, seccionadores, interruptores, transformador de potencia, pórticos, aisladores, malla, caseta), texturas de grava, grama y malla ciclón generadas por código, cielo y efectos. No se usan modelos 3D, imágenes ni mapas de entorno de terceros.
 - Fichas de equipos, diagrama unifilar en vivo y prediseño con lista de equipos y campos de costo vacíos.
+- Lector de unifilares: búsqueda de tensiones, potencias, impedancias y etiquetas en el texto del diagrama, revisión editable, dibujo del unifilar que se va a construir y armado de la escena con una o dos líneas, uno o dos transformadores, barra partida con enlace y banco de capacitores.
 - `motor/engine.js` y `motor/estilo.css` vienen del repositorio simulaciones-3d de la misma autora, con cambios para este proyecto: la escena recibe el renderizador, se puede fijar el ángulo inicial de la cámara y el límite de inclinación.
 
 ## Fuentes tomadas solo como referencia o inspiración
