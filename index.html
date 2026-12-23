@@ -114,7 +114,7 @@
 
       <details class="box" id="pasteBox">
         <summary>Pegar una cotización</summary>
-        <p class="hint">Copia las filas de un Excel, un PDF o un correo del proveedor y pégalas aquí. Se reconocen la descripción, la cantidad, el precio unitario, el total y la marca. Antes de llenar nada te muestro qué partida encontré para cada línea.</p>
+        <p class="hint">Copia las filas de una hoja de cálculo, un PDF o un correo del proveedor y pégalas aquí. Se reconocen la descripción, la cantidad, el precio unitario, el total y la marca. Antes de llenar nada te muestro qué partida encontré para cada línea.</p>
         <label class="f"><span>Texto de la cotización</span><textarea id="pqText" rows="6" placeholder="Pega aquí las líneas de la cotización"></textarea></label>
         <label class="f"><span>Proveedor de esta cotización</span><input id="pqProv" placeholder="Opcional: se anota en cada partida que se llene"></label>
         <div class="row2"><button class="btn pri" id="pqRead" type="button">Leer cotización</button></div>
@@ -125,7 +125,7 @@
         <h3>Cotización tipo</h3>
         <p class="hint">Saca la lista con especificaciones, cantidades y columnas de marca y precio para pedir precios a los proveedores. Si ya escribiste precios, salen también.</p>
         <div class="row2">
-          <button class="btn pri" id="preCopy" type="button">Copiar para Excel o correo</button>
+          <button class="btn pri" id="preCopy" type="button">Copiar para hoja de cálculo o correo</button>
           <button class="btn" id="preCsv" type="button">Descargar CSV</button>
           <button class="btn" id="prePrint" type="button">Imprimir o guardar PDF</button>
         </div>
@@ -179,7 +179,7 @@
     <details class="box dcan">
      <summary>Qué puede leer y qué no</summary>
      <ul>
-      <li><b>Lee bien:</b> el texto de un PDF hecho en computadora (AutoCAD, Visio, Word): tensiones en kV, potencia en MVA y MW, impedancia en %, nombres como T551, B205, L280, U1, códigos de enlace como 21B6, seccionadores de by-pass 25, servicio propio (13,8 kV/480 V, 3×100 kVA), capacitores y reconectadores.</li>
+      <li><b>Lee bien:</b> el texto de un PDF hecho en computadora (de un programa de dibujo o de texto): tensiones en kV, potencia en MVA y MW, impedancia en %, nombres como T551, B205, L280, U1, códigos de enlace como 21B6, seccionadores de by-pass 25, servicio propio (13,8 kV/480 V, 3×100 kVA), capacitores y reconectadores.</li>
       <li><b>Lee con errores:</b> fotos, capturas y PDF escaneados. La lectura de imágenes empieza sola al cargar, tarda de medio minuto a un par de minutos, y confunde letras como L, T o B con 1, o 13,2 con 3,2. Los textos pequeños, girados o a mano salen mal o no salen.</li>
       <li><b>No reconoce:</b> los símbolos ni las líneas punteadas. Cuenta equipos por sus etiquetas, no por los dibujos, y no ve qué está fuera de servicio: eso lo marcas tú en la revisión.</li>
       <li><b>Lo que arma:</b> 1 o 2 líneas de entrada, 1 o 2 transformadores de hasta 100 MVA, barra simple o dos barras con enlace, barras de transferencia, hasta 12 alimentadores, un generador, hasta 2 transformadores de servicio propio y un banco de capacitores. Las tensiones se ajustan a 69, 138 o 230 kV y a 13,8, 24,9 o 34,5 kV.</li>

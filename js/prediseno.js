@@ -150,7 +150,7 @@ function table(){if(!lastP)return null;const R=items(lastP);
  return L;}
 function flash(btn,msg){const old=btn.dataset.t||btn.textContent;btn.dataset.t=old;btn.textContent=msg;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=old;delete btn.dataset.t;},2500);}
 function copyTxt(btn){const L=table();if(!L)return;const txt=L.map(r=>r.map(v=>String(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
- try{navigator.clipboard.writeText(txt).then(()=>flash(btn,'Copiado: pégalo en Excel o en un correo'),()=>flash(btn,'No se pudo copiar'));}catch(e){flash(btn,'No se pudo copiar');}}
+ try{navigator.clipboard.writeText(txt).then(()=>flash(btn,'Copiado: pégalo en una hoja de cálculo o en un correo'),()=>flash(btn,'No se pudo copiar'));}catch(e){flash(btn,'No se pudo copiar');}}
 function csv(){const L=table();if(!L)return;const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
  const txt=L.map(r=>r.map(q).join(';')).join('\r\n'),blob=new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'});
  let framed=false;try{framed=window.top!==window;}catch(e){framed=true;}
