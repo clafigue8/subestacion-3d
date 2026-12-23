@@ -151,6 +151,29 @@
     </section>
   </div>
   <div class="tp pro" id="pPro" role="tabpanel" aria-labelledby="tabPro" hidden>
+    <section class="box" aria-labelledby="coT">
+      <h2 id="coT">Coordinación de protecciones</h2>
+      <p class="sub">Curvas de tiempo contra corriente del lado de media tensión, con los ajustes del alimentador de Simular. Ajusta el relé general del transformador y revisa el margen con el alimentador.</p>
+      <div class="pgr">
+        <label>Arranque del relé general (A)<input id="coPk" inputmode="decimal" placeholder="A"></label>
+        <label>Dial del relé general (TMS)<input id="coTms" inputmode="decimal" placeholder="TMS"></label>
+        <label>Margen mínimo entre relés (s)<input id="coCti" inputmode="decimal" placeholder="s" value="0.3"></label>
+      </div>
+      <div class="brow"><button class="btn sm ghost" id="coSug" type="button">Usar los ajustes sugeridos</button><button class="btn sm" id="coSvg" type="button">Descargar la gráfica (SVG)</button></div>
+      <div id="coOut" class="pout"></div>
+    </section>
+    <section class="box" aria-labelledby="nkT">
+      <h2 id="nkT">Contingencias (N-1)</h2>
+      <p class="sub">Qué pasa si sale un equipo a la vez, con la carga de Simular y la configuración actual.</p>
+      <div class="pgr"><label>Capacidad de cada línea de entrada (MVA)<input id="nkLin" inputmode="decimal" placeholder="opcional"></label><label>Capacidad de emergencia del transformador (%)<input id="nkEm" inputmode="decimal" placeholder="por ejemplo 120"></label></div>
+      <div id="nkOut" class="pout"></div>
+    </section>
+    <section class="box" aria-labelledby="plT">
+      <h2 id="plT">Planos para descargar</h2>
+      <p class="sub">El diagrama unifilar tal como se ve en Simular, como dibujo vectorial que se abre en el navegador o se importa en un programa de dibujo.</p>
+      <div class="brow"><button class="btn sm" id="plUni" type="button">Descargar el unifilar (SVG)</button></div>
+      <p class="pnote" id="plMsg"></p>
+    </section>
     <section class="box" aria-labelledby="mapT">
       <h2 id="mapT">Ubicación y ruta de líneas</h2>
       <p class="sub">Escribe las coordenadas del predio o toca el mapa para ubicar la subestación. Con "Trazar ruta" vas tocando los puntos de una línea y se mide su largo.</p>

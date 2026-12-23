@@ -253,6 +253,16 @@ function wire(){
  $('preClear').addEventListener('click',e=>{const btn=e.currentTarget;if(!btn.dataset.arm){btn.dataset.arm=1;const old=btn.textContent;btn.textContent='Toca otra vez para borrar';btn.classList.add('warn');setTimeout(()=>{delete btn.dataset.arm;btn.textContent=old;btn.classList.remove('warn');},3500);return;}delete btn.dataset.arm;btn.textContent='Borrar precios y marcas';btn.classList.remove('warn');for(const id in st.row){delete st.row[id].p;delete st.row[id].m;}save();render(lastP);});
  $('preQty').addEventListener('click',()=>{for(const id in st.row){delete st.row[id].q;}save();render(lastP);});
 }
-SUB.pre={opt(o){Object.assign(st.opt,o||{});save();},update(P){wire();const k=['vat','vmt','mva','z','scc','n','pick51'].map(x=>P[x]).join('|');if(k!==lastKey){lastKey=k;render(Object.assign({},P));
+// propiedades de cada equipo para su ficha: partidas de la cotización que lo forman
+const EQMAP={enlace:['mt-tie','mt-tie89'],generador:['gen-52','gen-89','gen-pr'],servicio:['sa-tr'],transferencia:['tr-bar','tr-52','tr-89','tr-byp'],capacitor:['cap-bc','cap-52'],linea:['at-ais'],
+ pararrayos:['at-pr','tr-pr','al-pr'],tp:['at-tp'],seccionador:['at-89l','at-89t','mt-89','al-89'],interruptor:['at-52','mt-52','al-52','al-rec'],tc:['at-tc'],transformador:['tr','tr-ac'],
+ barra:['at-bar','mt-bar'],alimentador:['al-52','al-89','al-pr','al-cab'],rele:['pc-87','pc-51'],malla:['tc-mal','tc-var','tc-gra'],caseta:['tc-cas','pc-tab','sa-bat','sa-tab'],blindaje:['tc-mas']};
+function props(key){if(!lastP||!EQMAP[key])return '';const R=items(lastP).filter(r=>EQMAP[key].includes(r.id));if(!R.length)return '';
+ const e=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ return `<div class="eprops"><h4>Propiedades para la cotización</h4>${R.map(r=>{const o=st.row[r.id]||{},q=rowQ(r),p=num(o.p);
+  return `<div class="epr"><b>${e(r.name)}</b><span>${e(r.spec)}</span><span>Cantidad: ${q==null?'—':fk(q)} ${e(r.u)}${o.m?` · Marca y modelo: ${e(o.m)}`:''}${p!=null?` · Precio unitario: ${fk(p,2)} ${e(st.opt.moneda||'')}`:''}</span></div>`;}).join('')}
+ <button class="btn sm" type="button" data-gocot>Ver en Cotizar</button></div>`;}
+
+SUB.pre={props,opt(o){Object.assign(st.opt,o||{});save();},update(P){wire();const k=['vat','vmt','mva','z','scc','n','pick51'].map(x=>P[x]).join('|');if(k!==lastKey){lastKey=k;render(Object.assign({},P));
  const TP=SUB.TOP||{},nT=TP.nT===2?2:1,nF=TP.nF>6&&Math.round(P.n)===6?TP.nF:Math.round(P.n);const s=$('preSub');if(s)s.textContent=`${nT===2?'2 × '+fk(P.mva/2):fk(P.mva)} MVA · ${fk(P.vat)}/${fk(P.vmt)} kV · ${nF} ${nF===1?'alimentador':'alimentadores'}. Cambia la configuración con el botón Configurar y la lista se ajusta.`;}},items,num,parseQuote,match:d=>match(d,idx())};
 })();

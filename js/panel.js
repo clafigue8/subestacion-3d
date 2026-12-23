@@ -32,6 +32,7 @@ function tab(t,user){
 $('tabSim').addEventListener('click',()=>tab('sim',true));
 $('tabCot').addEventListener('click',()=>tab('cot',true));
 $('tabPro').addEventListener('click',()=>tab('pro',true));
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-gocot]'))tab('cot',true);});
 $('dockBtn').addEventListener('click',()=>{ui.hide=!ui.hide;save();layout();});
 
 /* arrastre de la hoja en el celular */

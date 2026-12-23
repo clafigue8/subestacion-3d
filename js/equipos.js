@@ -99,7 +99,7 @@ SUB.select=function(id,fromSvg){
   const st=document.querySelector('.stage');if(st&&st.getBoundingClientRect().top<0)st.scrollIntoView({behavior:'smooth',block:'start'});}
 };
 function cardHTML(id){const e=SUB.EQ[id];if(!e)return '<p class="hint">Toca un equipo en el diagrama o una etiqueta en la vista 3D para ver qué hace.</p>';
- return `<div class="eqd"><h3>${e.n}</h3><small>${e.c}</small><dl><dt>Qué hace</dt><dd>${e.que}</dd><dt>Dónde va en el unifilar</dt><dd>${e.donde}</dd><dt>En esta simulación</dt><dd>${e.sim}</dd></dl></div>`;}
+ return `<div class="eqd"><h3>${e.n}</h3><small>${e.c}</small><dl><dt>Qué hace</dt><dd>${e.que}</dd><dt>Dónde va en el unifilar</dt><dd>${e.donde}</dd><dt>En esta simulación</dt><dd>${e.sim}</dd></dl>${SUB.pre&&SUB.pre.props?SUB.pre.props(id):''}</div>`;}
 let wired=false;
 function wire(){if(wired)return;wired=true;
  // el panel se redibuja cada 0,25 s: se usa la posición del dedo, no el elemento tocado, para no perder el toque
@@ -272,6 +272,7 @@ SUB.uniTop=(P,T)=>unifilarTop(P,null,T).replace('id="uni" class="wide"','class="
 SUB.infoHTML=function(P,o){
  wire();const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  if(SUB.pre)SUB.pre.update(P);
+ if(SUB.pro)SUB.pro.update(P);
  const log=o&&o.log?o.log.slice().reverse().map(e=>`<li><span>t = ${fmt(Math.max(0,e.t-6),3)} s</span>${e.txt}</li>`).join(''):'';
  const T=SUB.TOP||{},cp=!!T.src;
  let svg=cp?unifilarTop(P,o):unifilar(P,o);
