@@ -49,6 +49,7 @@
       <div class="tabs" role="tablist" aria-label="Panel">
         <button class="tab" role="tab" id="tabSim" aria-controls="pSim" aria-selected="true" type="button">Simular</button>
         <button class="tab" role="tab" id="tabCot" aria-controls="pCot" aria-selected="false" type="button">Cotizar<span class="tcount" id="tabCount"></span></button>
+        <button class="tab" role="tab" id="tabPro" aria-controls="pPro" aria-selected="false" type="button">Proyecto</button>
       </div>
       <button class="dgtab" id="dgTab" type="button" data-dgm aria-haspopup="dialog"><span class="dgi" aria-hidden="true">⤒</span>Subir unifilar</button>
     </div>
@@ -126,6 +127,7 @@
         <p class="hint">Saca la lista con especificaciones, cantidades y columnas de marca y precio para pedir precios a los proveedores. Si ya escribiste precios, salen también.</p>
         <div class="row2">
           <button class="btn pri" id="preCopy" type="button">Copiar para hoja de cálculo o correo</button>
+          <button class="btn" id="preXlsx" type="button">Descargar hoja de cálculo (.xlsx)</button>
           <button class="btn" id="preCsv" type="button">Descargar CSV</button>
           <button class="btn" id="prePrint" type="button">Imprimir o guardar PDF</button>
         </div>
@@ -147,6 +149,55 @@
       <p class="cr prt">Cotización de subestación · © 2026 Claudia Isabel Figueroa. Todos los derechos reservados.</p>
       <p class="cr">© 2026 Claudia Isabel Figueroa. Todos los derechos reservados.</p>
     </section>
+  </div>
+  <div class="tp pro" id="pPro" role="tabpanel" aria-labelledby="tabPro" hidden>
+    <section class="box" aria-labelledby="mapT">
+      <h2 id="mapT">Ubicación y ruta de líneas</h2>
+      <p class="sub">Escribe las coordenadas del predio o toca el mapa para ubicar la subestación. Con "Trazar ruta" vas tocando los puntos de una línea y se mide su largo.</p>
+      <div class="pgr">
+        <label>Latitud<input id="prLat" inputmode="decimal" placeholder="por ejemplo 14.0723"></label>
+        <label>Longitud<input id="prLon" inputmode="decimal" placeholder="por ejemplo -87.1921"></label>
+      </div>
+      <div class="brow"><button class="btn sm" id="prMapOpen" type="button">Abrir el mapa</button><button class="btn sm" id="prGeo" type="button">Usar mi ubicación</button></div>
+      <div id="prMap" class="pmap" hidden></div>
+      <div class="brow" id="prMapBar" hidden>
+        <button class="btn sm" id="prRoute" type="button" aria-pressed="false">Trazar ruta</button>
+        <button class="btn sm" id="prUndo" type="button">Quitar último punto</button>
+        <button class="btn sm ghost" id="prClrRoute" type="button">Borrar ruta</button>
+      </div>
+      <p class="pnote" id="prRouteLen"></p>
+      <div class="brow"><button class="btn sm" id="prGeojson" type="button">Descargar GeoJSON</button><button class="btn sm" id="prKml" type="button">Descargar KML</button></div>
+      <p class="pnote" id="prMapMsg"></p>
+    </section>
+
+    <section class="box" aria-labelledby="flT">
+      <h2 id="flT">Perfil de un vano y flecha del conductor</h2>
+      <p class="sub">Llena los datos del conductor y del terreno. La flecha se calcula con la parábola f = w·g·L² / (8·T), y se revisa la distancia mínima al suelo.</p>
+      <div class="pgr">
+        <label>Vano L (m)<input id="flL" inputmode="decimal" placeholder="m"></label>
+        <label>Peso del conductor w (kg/m)<input id="flW" inputmode="decimal" placeholder="kg/m"></label>
+        <label>Tensión horizontal T (kN)<input id="flT2" inputmode="decimal" placeholder="kN"></label>
+        <label>Carga de rotura del conductor (kN)<input id="flRot" inputmode="decimal" placeholder="opcional"></label>
+        <label>Cota del suelo en A (m)<input id="flZa" inputmode="decimal" placeholder="m"></label>
+        <label>Cota del suelo en B (m)<input id="flZb" inputmode="decimal" placeholder="m"></label>
+        <label>Altura de amarre en A (m)<input id="flHa" inputmode="decimal" placeholder="m"></label>
+        <label>Altura de amarre en B (m)<input id="flHb" inputmode="decimal" placeholder="m"></label>
+        <label>Distancia mínima al suelo (m)<input id="flMin" inputmode="decimal" placeholder="según la norma"></label>
+      </div>
+      <div class="brow"><button class="btn sm ghost" id="flEx" type="button">Llenar con un ejemplo</button><button class="btn sm ghost" id="flClr" type="button">Vaciar</button></div>
+      <div id="flOut" class="pout"></div>
+    </section>
+
+    <section class="box" aria-labelledby="gaT">
+      <h2 id="gaT">Cronograma de la obra</h2>
+      <p class="sub">Pon la fecha de inicio y la duración de cada etapa en semanas. Las etapas empiezan cuando termina la que elijas como anterior.</p>
+      <div class="pgr"><label>Inicio de la obra<input id="gaStart" type="date"></label></div>
+      <div id="gaRows"></div>
+      <div class="brow"><button class="btn sm" id="gaAdd" type="button">Agregar etapa</button></div>
+      <div id="gaOut" class="pout"></div>
+      <div class="brow"><button class="btn sm" id="gaXlsx" type="button">Descargar hoja de cálculo (.xlsx)</button><button class="btn sm" id="gaCsv" type="button">Descargar CSV</button></div>
+    </section>
+    <p class="cr">© 2026 Claudia Isabel Figueroa. Todos los derechos reservados.</p>
   </div>
 </aside>
 
@@ -241,9 +292,11 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="motor/engine.js"></script>
+<script src="js/xlsx.js"></script>
 <script src="js/equipos.js"></script>
 <script src="js/diagrama.js"></script>
 <script src="js/prediseno.js"></script>
+<script src="js/proyecto.js"></script>
 <script src="js/escena.js"></script>
 <script src="js/modulo.js"></script>
 <script src="js/panel.js"></script>

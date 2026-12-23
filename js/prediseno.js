@@ -148,6 +148,11 @@ function table(){if(!lastP)return null;const R=items(lastP);
  R.forEach(r=>{const o=st.row[r.id]||{},p=num(o.p),qq=rowQ(r);L.push([r.id,r.g,r.name,r.spec,qq==null?'':qq,r.u,o.m||'',p==null?'':p,p!=null&&qq!=null?+(p*qq).toFixed(2):'',o.n||'']);});
  L.push([],['Imprevistos %',st.opt.imprev||''],['Impuestos %',st.opt.imp||''],[],['Especificaciones típicas de referencia: confirmar con los estudios y las normas de la empresa eléctrica.'],['© 2026 Claudia Isabel Figueroa. Todos los derechos reservados.']);
  return L;}
+function xlsxOut(btn){const L=table();if(!L||!SUB.xlsx){flash(btn,'No se pudo crear el archivo');return;}
+ const H=L.findIndex(r=>r[0]==='Código'),rows=L.map(r=>r.slice());let last=H;
+ for(let i=H+1;i<rows.length&&rows[i].length;i++){const r=i+1;rows[i][8]={f:`IF(AND(ISNUMBER(E${r}),ISNUMBER(H${r})),E${r}*H${r},"")`,v:rows[i][8]};last=i;}
+ rows.splice(last+1,0,['','','Total','','','','','',{f:`SUM(I${H+2}:I${last+1})`}]);
+ try{SUB.xlsx.save(SUB.xlsx.book([{name:'Cotización',rows,widths:[12,22,40,46,10,8,24,14,14,24],bold:[0,H,last+1]}]),'cotizacion-subestacion.xlsx');flash(btn,'Descargado');}catch(e){flash(btn,'No se pudo descargar aquí');}}
 function flash(btn,msg){const old=btn.dataset.t||btn.textContent;btn.dataset.t=old;btn.textContent=msg;clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=old;delete btn.dataset.t;},2500);}
 function copyTxt(btn){const L=table();if(!L)return;const txt=L.map(r=>r.map(v=>String(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
  try{navigator.clipboard.writeText(txt).then(()=>flash(btn,'Copiado: pégalo en una hoja de cálculo o en un correo'),()=>flash(btn,'No se pudo copiar'));}catch(e){flash(btn,'No se pudo copiar');}}
@@ -238,6 +243,7 @@ function wire(){
  $('preBody').addEventListener('click',e=>{const b=e.target.closest('.pdel');if(!b)return;const id=b.closest('.pr').dataset.id;st.extra=st.extra.filter(x=>x.id!==id);delete st.row[id];save();render(lastP);});
  $('preAdd').addEventListener('click',()=>{st.extra.push({id:'x'+(st.nx++),name:'',spec:'',u:'pza'});save();render(lastP);const all=document.querySelectorAll('#preBody .en');const l=all[all.length-1];if(l)l.focus();});
  $('preCsv').addEventListener('click',csv);
+ $('preXlsx').addEventListener('click',e=>xlsxOut(e.currentTarget));
  $('preCopy').addEventListener('click',e=>copyTxt(e.currentTarget));
  $('pqRead').addEventListener('click',readPaste);
  $('pqOut').addEventListener('click',e=>{if(e.target.id==='pqApply')applyPaste();if(e.target.id==='pqCancel'){$('pqOut').innerHTML='';pq=[];}});

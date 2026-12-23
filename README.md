@@ -8,14 +8,15 @@ Sitio: https://clafigue8.github.io/subestacion-3d/
 
 ## Qué tiene
 
-Abre ya configurada, con la subestación a pantalla completa. Al lado (abajo, como hoja que se arrastra, en el celular) hay un panel con dos pestañas: **Simular** y **Cotizar**.
+Abre ya configurada, con la subestación a pantalla completa. Al lado (abajo, como hoja que se arrastra, en el celular) hay un panel con tres pestañas: **Simular**, **Cotizar** y **Proyecto**.
 
 - **Patio en 3D:** línea de entrada, pararrayos, transformadores de potencial y de corriente, seccionadores con cuchilla de puesta a tierra, interruptores de tanque vivo y de tanque muerto, transformador de potencia con conservador, radiadores y ventiladores, barras de media tensión, alimentadores, malla de tierra, blindaje con mástiles y caseta de control. Se puede cortar el transformador para ver el núcleo y los devanados.
 - **Ficha de cada equipo:** al tocarlo se ve qué hace, dónde va en el diagrama unifilar y cómo actúa en la simulación.
 - **Unifilar en vivo:** muestra qué está energizado, el estado de cada interruptor y dónde ocurre la falla. Tocar un símbolo lleva la cámara al equipo.
 - **Simulación:** flujo de carga con OLTC y ventiladores, cortocircuito trifásico y a tierra calculados con componentes simétricas, relés 50/51 y 50N/51N con curva IEC inversa normal, recierre 79, diferencial 87T con bloqueo 86, rayos con y sin pararrayos y la secuencia de maniobra para mantenimiento. Lleva registro de eventos con su tiempo.
-- **Cotizar:** la lista de equipos se arma con la configuración elegida y sus especificaciones. Precios y marcas vienen vacíos: se escriben uno por uno, o se pega una cotización completa o parcial (de una hoja de cálculo, un PDF o un correo) y el simulador encuentra la partida de cada línea, muestra lo que encontró para revisarlo y luego llena precio, cantidad, marca y proveedor. La cotización tipo se copia para hoja de cálculo o correo, se descarga en CSV o se imprime para pedir precios. El total suma solo lo que se escribió. Los datos se guardan en el navegador.
+- **Cotizar:** la lista de equipos se arma con la configuración elegida y sus especificaciones. Precios y marcas vienen vacíos: se escriben uno por uno, o se pega una cotización completa o parcial (de una hoja de cálculo, un PDF o un correo) y el simulador encuentra la partida de cada línea, muestra lo que encontró para revisarlo y luego llena precio, cantidad, marca y proveedor. La cotización tipo se copia para hoja de cálculo o correo, se descarga como hoja de cálculo .xlsx (con fórmulas de subtotal y total) o en CSV, o se imprime para pedir precios. El total suma solo lo que se escribió. Los datos se guardan en el navegador.
 
+- **Proyecto:** ubicación del predio por coordenadas o tocando un mapa (OpenStreetMap), trazado de la ruta de una línea con su largo, y descarga en GeoJSON y KML. Perfil de un vano con la flecha del conductor (parábola y catenaria), largo del conductor, factor de seguridad y revisión de la distancia mínima al suelo. Cronograma de obra por etapas, con sus dependencias, gráfico de barras y descarga en .xlsx o CSV. Todos los datos los escribe el usuario.
 - **Subir unifilar:** botón junto a Simular y Cotizar (también visible con la hoja del celular abajo). Se carga una imagen o un PDF del diagrama y se lee su texto en el mismo navegador (el archivo no se sube a ningún lado). Con lo que encuentra llena una revisión editable con un unifilar dibujado; al confirmar, arma esa subestación en 3D y ajusta la cotización.
 
 No incluye precios de ningún proveedor.
@@ -36,7 +37,9 @@ No incluye precios de ningún proveedor.
 - `js/escena.js`: escena 3D, equipos, efectos y capas.
 - `js/equipos.js`: fichas de los equipos y diagrama unifilar.
 - `js/prediseno.js`: lista para cotizar y lector de cotizaciones pegadas.
-- `js/panel.js`: panel con las pestañas Simular y Cotizar, y hoja del celular.
+- `js/panel.js`: panel con las pestañas Simular, Cotizar y Proyecto, y hoja del celular.
+- `js/proyecto.js`: mapa y ruta, perfil y flecha de un vano, y cronograma.
+- `js/xlsx.js`: escritura de archivos .xlsx en el navegador.
 - `js/diagrama.js`: lector de unifilares en imagen o PDF, revisión y topología de la escena.
 - `docs/subestacion.md`: guía del modelo y de cómo usarlo.
 - `capturas/`: imágenes generadas con el propio simulador.
