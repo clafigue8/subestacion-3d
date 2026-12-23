@@ -16,7 +16,7 @@ Abre ya configurada, con la subestación a pantalla completa. Al lado (abajo, co
 - **Simulación:** flujo de carga con OLTC y ventiladores, cortocircuito trifásico y a tierra calculados con componentes simétricas, relés 50/51 y 50N/51N con curva IEC inversa normal, recierre 79, diferencial 87T con bloqueo 86, rayos con y sin pararrayos y la secuencia de maniobra para mantenimiento. Lleva registro de eventos con su tiempo.
 - **Cotizar:** la lista de equipos se arma con la configuración elegida y sus especificaciones. Precios y marcas vienen vacíos: se escriben uno por uno, o se pega una cotización completa o parcial (de Excel, PDF o correo) y el simulador encuentra la partida de cada línea, muestra lo que encontró para revisarlo y luego llena precio, cantidad, marca y proveedor. La cotización tipo se copia para Excel o correo, se descarga en CSV o se imprime para pedir precios. El total suma solo lo que se escribió. Los datos se guardan en el navegador.
 
-- **Desde un unifilar:** se carga una imagen o un PDF del diagrama y se lee su texto en el mismo navegador (el archivo no se sube a ningún lado). Con lo que encuentra llena una revisión editable con un unifilar dibujado; al confirmar, arma esa subestación en 3D y ajusta la cotización.
+- **Subir unifilar:** botón junto a Simular y Cotizar (también visible con la hoja del celular abajo). Se carga una imagen o un PDF del diagrama y se lee su texto en el mismo navegador (el archivo no se sube a ningún lado). Con lo que encuentra llena una revisión editable con un unifilar dibujado; al confirmar, arma esa subestación en 3D y ajusta la cotización.
 
 No incluye precios de ningún proveedor.
 

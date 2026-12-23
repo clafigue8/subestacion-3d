@@ -30,7 +30,6 @@
     <button class="btn ic" id="zin" type="button" aria-label="Acercar">+</button>
     <button class="btn ic" id="zout" type="button" aria-label="Alejar">−</button>
     <button class="btn" id="cfgBtn" type="button">Configurar</button>
-    <button class="btn" id="dgBtn" type="button" data-dgm>Desde un unifilar</button>
     <button class="btn" id="xp" type="button" aria-pressed="false" hidden>Ampliar</button>
     <button class="btn" id="dockBtn" type="button" aria-controls="dock" aria-expanded="true">Ocultar panel</button>
   </div>
@@ -46,9 +45,12 @@
 <aside class="dock" id="dock" aria-label="Panel de simulación y cotización">
   <div class="dhead" id="dhead">
     <span class="grab" aria-hidden="true"></span>
-    <div class="tabs" role="tablist" aria-label="Panel">
-      <button class="tab" role="tab" id="tabSim" aria-controls="pSim" aria-selected="true" type="button">Simular</button>
-      <button class="tab" role="tab" id="tabCot" aria-controls="pCot" aria-selected="false" type="button">Cotizar<span class="tcount" id="tabCount"></span></button>
+    <div class="trow">
+      <div class="tabs" role="tablist" aria-label="Panel">
+        <button class="tab" role="tab" id="tabSim" aria-controls="pSim" aria-selected="true" type="button">Simular</button>
+        <button class="tab" role="tab" id="tabCot" aria-controls="pCot" aria-selected="false" type="button">Cotizar<span class="tcount" id="tabCount"></span></button>
+      </div>
+      <button class="dgtab" id="dgTab" type="button" data-dgm aria-haspopup="dialog"><span class="dgi" aria-hidden="true">⤒</span>Subir unifilar</button>
     </div>
   </div>
 
