@@ -5,7 +5,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Subestación eléctrica 3D</title>
-<meta name="claude:search" content="Simulador 3D de una subestación eléctrica de distribución, con diagrama unifilar en vivo y simulación de cortocircuitos, rayos y protecciones. La escena ocupa la pantalla y un panel lateral tiene dos pestañas: Simular y Cotizar, donde se arma la lista de equipos y se escriben o pegan precios y marcas. También lee un diagrama unifilar en imagen o PDF y arma esa subestación después de una revisión.">
 <meta name="description" content="Subestación eléctrica en 3D: equipos, diagrama unifilar, fallas, protecciones y prediseño. © 2026 Claudia Isabel Figueroa. Todos los derechos reservados.">
 <meta name="theme-color" content="#0d141b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,6 +34,8 @@
   </div>
   <button class="btn home" id="home" type="button" hidden>Vista general</button>
   <div class="sbar">
+    <button class="btn" id="rcWalkS" type="button" aria-pressed="false">Recorrer</button>
+    <button class="btn" id="rcMeasureS" type="button" aria-pressed="false">Medir</button>
     <button class="btn" id="det" type="button">Detalle: Medio</button>
     <button class="btn" id="slow" type="button" aria-pressed="false">Cámara lenta</button>
     <button class="btn" id="play" type="button" aria-pressed="false">Pausar</button>
@@ -69,6 +70,19 @@
       <div class="chead"><h3>Capas</h3><small>Toca una etiqueta en la escena para acercarte a ese equipo</small></div>
       <div class="chips" id="layers"></div>
       <div class="ctl" id="cutBox" hidden><label for="cut"><span id="cutLab">Corte</span><output id="cutO">0 %</output></label><input type="range" id="cut" min="0" max="100" step="1" value="0" style="--p:0%"><small>Corta el tanque para ver el núcleo y los devanados</small></div>
+    </section>
+    <section class="panel rcp" aria-labelledby="rcT">
+      <div class="chead"><h3 id="rcT">Escala real y recorrido</h3><small>Todo el modelo está a tamaño real, en metros</small></div>
+      <div class="brow">
+        <button class="btn sm" id="rcWalk" type="button" aria-pressed="false">Recorrer a pie</button>
+        <button class="btn sm" id="rcMeasure" type="button" aria-pressed="false">Medir</button>
+      </div>
+      <div class="chips">
+        <button class="chip" id="rcRef" type="button" aria-pressed="false">Persona a escala</button>
+        <button class="chip" id="rcCot" type="button" aria-pressed="false">Cotas y distancias de seguridad</button>
+      </div>
+      <p class="pnote" id="rcMsg" aria-live="polite"></p>
+      <div class="rcinfo" id="rcInfo"></div>
     </section>
     <section class="panel" id="info"></section>
     <section class="panel" aria-label="Curvas">
@@ -170,8 +184,8 @@
     </section>
     <section class="box" aria-labelledby="plT">
       <h2 id="plT">Planos para descargar</h2>
-      <p class="sub">El diagrama unifilar tal como se ve en Simular, como dibujo vectorial que se abre en el navegador o se importa en un programa de dibujo.</p>
-      <div class="brow"><button class="btn sm" id="plUni" type="button">Descargar el unifilar (SVG)</button></div>
+      <p class="sub">El unifilar como dibujo vectorial, el plano de planta a escala con escala gráfica y el modelo 3D en metros, para abrirlos en el navegador o importarlos en un programa de dibujo o de modelado.</p>
+      <div class="brow"><button class="btn sm" id="plUni" type="button">Descargar el unifilar (SVG)</button><button class="btn sm" id="plPlan" type="button">Plano de planta (PNG)</button><button class="btn sm" id="plObj" type="button">Modelo 3D (OBJ, en metros)</button></div>
       <p class="pnote" id="plMsg"></p>
     </section>
     <section class="box" aria-labelledby="mapT">
@@ -320,6 +334,7 @@
 <script src="js/diagrama.js"></script>
 <script src="js/prediseno.js"></script>
 <script src="js/proyecto.js"></script>
+<script src="js/recorrido.js"></script>
 <script src="js/escena.js"></script>
 <script src="js/modulo.js"></script>
 <script src="js/panel.js"></script>

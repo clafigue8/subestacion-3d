@@ -25,6 +25,7 @@ Las licencias MIT, BSD 2-Clause y Apache 2.0 permiten uso comercial, modificaci�
 - Estudios de red: curvas de coordinación de protecciones con revisión del margen, límite térmico simplificado del transformador, y contingencias N-1.
 - Fichas de equipos enlazadas a las partidas de la cotización, y descarga del unifilar en SVG.
 - Pestaña Proyecto: mapa con ubicación y ruta, medición de largo sobre el elipsoide, descarga GeoJSON y KML, perfil de vano con flecha por parábola y catenaria, revisión de distancia al suelo y cronograma por etapas con dependencias.
+- Recorrido en tercera persona con persona a escala, mapa de choques, control táctil, medición, cotas, alturas de seguridad, postes de luz, letreros de peligro, plano de planta en PNG y exportación del modelo a OBJ (formato abierto).
 - Escritura de hojas de cálculo .xlsx en el navegador (formato abierto Office Open XML), sin bibliotecas.
 - `motor/engine.js` y `motor/estilo.css` vienen del repositorio simulaciones-3d de la misma autora, con cambios para este proyecto: la escena recibe el renderizador, se puede fijar el ángulo inicial de la cámara y el límite de inclinación.
 
@@ -34,6 +35,7 @@ No se copió código, modelos, textos, tablas ni diseño visual de ninguna.
 
 - IEEE C57.109 (curvas de daño del transformador por fallas pasantes) e IEEE 242 (coordinación de protecciones): referencia técnica general para el límite térmico y el margen entre relés.
 - Normas IEC 60617 (símbolos del unifilar), ANSI/IEEE C37.2 (números de función de los relés), IEC 60255 (curvas de tiempo inverso), IEEE 80 (malla de tierra) e IEC 60071 (niveles de aislamiento): se usaron como referencia técnica general.
+- IEC 61936-1 (instalaciones de más de 1 kV en c.a.): referencia para la altura mínima de partes vivas en las cotas.
 - Simulaciones PhET, Universidad de Colorado Boulder: idea de experimentos guiados de predecir, probar y explicar.
 
 ## Regla para lo que se agregue

@@ -195,7 +195,7 @@ function build3D(){
   [[6,8,6,4,1.6],[-8,3,-4,3,.8],[0,-6,8,5,.3],[-5,6,7,2.2,2.2],[7,1,3,1.4,1.8]].forEach(([x,y,z,w,k])=>{const pl=new T.Mesh(new T.PlaneGeometry(w,w*1.6),new T.MeshBasicMaterial({color:new T.Color(k*1.6,k*1.5,k*1.5),side:T.DoubleSide}));pl.position.set(x,y,z);pl.lookAt(0,0,0);es.add(pl);});
   scene.environment=pm.fromScene(es,.04).texture;pm.dispose();}catch(e){}
  const clip=new T.Plane(new T.Vector3(0,0,-1),1e3);
- const S=mod.scene(T,root,{clip,renderer:ren,scene});   // renderer y scene: para módulos que ajustan luces, sombras o entorno
+ const S=mod.scene(T,root,{clip,renderer:ren,scene,camera:cam,canvas:cv});   // renderer y scene: para módulos que ajustan luces, sombras o entorno
  S.setDetail?.(detail);
  const vw=S.view||{w:3,h:3,cy:0},RXMAX=vw.rxMax||.6;   // rxMax: cuánto se puede mirar desde arriba
 
@@ -239,15 +239,17 @@ function build3D(){
   const t=Math.tan(cam.fov*Math.PI/360);baseDist=Math.max(vw.h/t,vw.w/(t*cam.aspect))+1.2;cam.updateProjectionMatrix();}
  const ro=new ResizeObserver(resize);ro.observe(cv);resize();
  return{setDetail:l=>S.setDetail?.(l),update(dt,sdt){
-  if(!drag&&!pinch&&!reduce&&!focused)G.ry+=dt*.08;
+  if(!drag&&!pinch&&!reduce&&!focused&&!(S.busy&&S.busy()))G.ry+=dt*.08;
   const k=1-Math.exp(-dt*(reduce?30:4.5));
   C.ry+=(G.ry-C.ry)*k;C.rx+=(G.rx-C.rx)*k;C.z+=(G.z-C.z)*k;C.t.lerp(G.t,k);
   root.rotation.set(C.rx,C.ry,0);root.updateMatrix();
   tmp.copy(C.t).applyEuler(root.rotation);root.position.copy(tmp).negate();
   cam.position.set(0,0,baseDist*C.z);cam.lookAt(0,0,0);
+  // un módulo puede tomar la cámara (recorrido a pie): coloca la escena y la cámara él mismo
+  if(S.drive)S.drive(cam,root,dt);
   root.updateMatrixWorld();
   if(S.cut){tmp2.set(...S.cut.center).applyMatrix4(root.matrixWorld);clip.constant=cutV<=0?1e3:tmp2.z+S.cut.depth*(1-2*cutV);}
-  S.update(m,P,dt,sdt);ren.render(scene,cam);
+  S.update(m,P,dt,sdt);ren.render(scene,cam);if(S.post)S.post(cam);
   const r=cv.getBoundingClientRect();
   labV.forEach((w,i)=>{tmp.copy(w).applyMatrix4(root.matrixWorld).project(cam);const el=$('lb'+i);const x=(tmp.x+1)/2*r.width,y=(1-tmp.y)/2*r.height;el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;el.style.opacity=(tmp.z<1&&x>-40&&x<r.width+40&&y>-20&&y<r.height+20)?1:0;});
  }};

@@ -377,6 +377,28 @@ SUB.scene=function(T,root,U){
   [[-2.55],[-2.27],[-1.92],[-1.45],[-1.05],[-.62]].forEach(([x])=>TZ.forEach(tz=>HVZ.forEach(z=>seg(V(x+.02,.25,z+tz),V(x+.02,y,z+tz),.0025,'malla','cu',null,4))));
   TZ.forEach(tz=>seg(V(.17,.1,tz),V(.17,y,tz),.004,'malla','cu',null,4));}
 
+ /* ---------- alumbrado del patio y letreros de peligro ---------- */
+ // postes de 10 m con luminaria en las esquinas y junto al portón
+ [[-FX+.14,-FZ+.14,1],[FX-.14,-FZ+.14,-1],[FX-.14,FZ-.14,-1],[-FX+.14,FZ-.14,1],[.55,-FZ+.12,-1]].forEach(([x,z,sd])=>{
+  box('obra','conc',x,.02,z,.05,.04,.05);cyl('obra','galv',x,.5,z,.0065,1,null,8);
+  seg(V(x,.98,z),V(x+sd*.09,1.0,z),.003,'obra','galv',null,6);
+  box('obra','dark',x+sd*.11,.995,z,.06,.014,.03);box('obra','glass',x+sd*.11,.987,z,.05,.003,.024);});
+ // letrero de peligro (canvas): triángulo amarillo y texto
+ {const c=document.createElement('canvas');c.width=256;c.height=192;const g=c.getContext('2d');
+  g.fillStyle='#f4f1e8';g.fillRect(0,0,256,192);g.strokeStyle='#111';g.lineWidth=6;g.strokeRect(3,3,250,186);
+  g.fillStyle='#f6c400';g.beginPath();g.moveTo(128,16);g.lineTo(186,104);g.lineTo(70,104);g.closePath();g.fill();g.lineWidth=5;g.stroke();
+  g.fillStyle='#111';g.beginPath();g.moveTo(134,38);g.lineTo(118,72);g.lineTo(130,72);g.lineTo(120,96);g.lineTo(142,62);g.lineTo(130,62);g.lineTo(140,38);g.closePath();g.fill();
+  g.font='bold 30px Arial,sans-serif';g.textAlign='center';g.fillText('PELIGRO',128,140);g.font='bold 22px Arial,sans-serif';g.fillText('ALTA TENSIÓN',128,172);
+  const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;MAT.sign=new T.MeshStandardMaterial({map:tx,roughness:.6,metalness:0});
+  const sg=new T.PlaneGeometry(.06,.045);
+  // en la cerca, mirando hacia afuera, y en el portón
+  for(let x=-FX+.6;x<FX-.3;x+=1.2)if(Math.abs(x)>.5)add('obra','sign',sg,mt(x,.14,-FZ-.006,1,1,1,0,PI,0));
+  [-.3,.3].forEach(x=>add('obra','sign',sg,mt(x,.17,-FZ-.012,1,1,1,0,PI,0)));
+  for(let z=-FZ+.6;z<FZ-.3;z+=1.2){add('obra','sign',sg,mt(FX+.006,.14,z,1,1,1,0,PI/2,0));add('obra','sign',sg,mt(-FX-.006,.14,z,1,1,1,0,-PI/2,0));}
+  for(let x=-FX+.6;x<FX-.3;x+=1.2)add('obra','sign',sg,mt(x,.14,FZ+.006,1,1,1,0,0,0));
+  // en el tanque de cada transformador
+  TZ.forEach(tz=>add('obra','sign',sg,mt(-TW/2-.014,TB+.2,tz,1,1,1,0,-PI/2,0)));}
+
  /* ---------- construir mallas unidas ---------- */
  const byLay={};
  parts.forEach(e=>{const m=new T.Mesh(merge(e.g),MAT[e.mk]);m.userData={lay:e.lay,f:e.f,mk:e.mk};
@@ -461,6 +483,9 @@ SUB.scene=function(T,root,U){
  const lab=document.getElementById('labels');
  if(lab)lab.addEventListener('click',e=>{const b=e.target.closest('.lab');if(b&&SUB.select)SUB.select(eqOf[+b.dataset.i],false);});
 
+ // escala real, recorrido a pie, medición y cotas
+ const WK=SUB.walkInit?SUB.walkInit(T,root,U,{FX,FZ,T0,LZ,TZ,GX,HVZ,MVZ,TW,TD,TT}):null;
+
  /* ---------- animación ---------- */
  const glowCol=new T.Color(),hot=col(0xffb347),red=col(0xff3b30);
  let tPrev=0;
@@ -469,6 +494,7 @@ SUB.scene=function(T,root,U){
   start:{t:[-.4,.3,0],z:.62,rx:.5,ry:.55},startPortrait:{t:[-.2,.2,0],z:.5,rx:.8},
   layers:[{id:'equipos',name:'Equipos'},{id:'estructuras',name:'Estructuras'},{id:'conductores',name:'Conductores'},{id:'flujo',name:'Flujo de potencia'},{id:'malla',name:'Malla de tierra',on:false},{id:'obra',name:'Obra civil y cerca'},{id:'etiquetas',name:'Etiquetas'}],
   setLayer,setDetail,
+  drive:WK&&WK.drive,post:WK&&WK.post,busy:WK&&WK.busy,
   cut:{label:'Corte del transformador: núcleo y devanados',center:[0,.22,T0],depth:.5},
   labels,
   update(M,P,dt,sdt){
