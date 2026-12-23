@@ -183,7 +183,7 @@ const BASE={vat:138,vmt:34.5,mva:25,z:10,scc:3000,carga:60,fp:.9,n:4,pick51:400,
 const pre=(id,n,d,o)=>({id,n,d,v:Object.assign({},BASE,o)});
 
 Engine.register({
- id:'subestacion',name:'Subestación eléctrica',short:'Subestación',subtitle:'Subestación de distribución',
+ id:'subestacion',autoStart:true,name:'Subestación eléctrica',short:'Subestación',subtitle:'Subestación de distribución',
  cfgLabel:'Configurar',
  lead:'Elige las tensiones, el transformador, la red, la carga y los ajustes de protección. Luego puedes provocar fallas, rayos o una maniobra de mantenimiento y ver cómo responde la subestación.',
  disclaimer:'Modelo educativo simplificado: impedancias reactivas, cargas de impedancia constante y sin transitorios electromagnéticos. No sustituye un estudio de cortocircuito ni de coordinación de protecciones.',

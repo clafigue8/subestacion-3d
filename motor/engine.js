@@ -8,7 +8,7 @@
   giro con el dedo, etiquetas) y guardar el estado.
 
   Un módulo define solamente:
-    id, name, subtitle, lead, disclaimer
+    id, name, subtitle, lead, disclaimer, autoStart (abre ya configurado, sin el diálogo)
     params   { clave: {label, unit, min, max, step, dp, hint, help} }
     selects  { clave: {label, help, options:[[valor,'texto'],...]} }
     groups   [ {name, keys:[...]} ]              orden del formulario
@@ -25,7 +25,7 @@
       labels:[[texto,[x,y,z],clase,[foco x,y,z],zoom]],  etiquetas que llevan la cámara al órgano
       layers:[{id,name,on}], setLayer(id,on),             capas que se encienden y apagan
       cut:{label,center:[x,y,z],depth},                   corte frontal con el plano clip
-      start:{t:[x,y,z],z,rx,ry},                          vista inicial: punto, zoom e inclinación (opcional)
+      start:{t:[x,y,z],z,rx,ry}, startPortrait:{...} (opcional, pantalla vertical),                          vista inicial: punto, zoom e inclinación (opcional)
       view:{w,h,cy}, setDetail(nivel), update(m, P, dt, simDt) }
 
   Utilidades compartidas (Engine.util): rng con semilla, murrayTree (árbol fractal que
@@ -216,8 +216,9 @@ function build3D(){
  if(reduce){Object.assign(C,{ry:G.ry,rx:G.rx,z:1});}
  let focused=false;
  function focusOn(i){const f=S.labels[i][3]||S.labels[i][1];G.t.set(...f);G.z=S.labels[i][4]||.5;focused=true;$('home').hidden=false;}
- function goHome(){G.t.copy(home);G.z=1;focused=false;$('home').hidden=true;}
- if(S.start){G.t.set(...S.start.t);G.z=S.start.z;C.t.copy(G.t);$('home').hidden=false;if(S.start.rx!=null){G.rx=S.start.rx;C.rx=reduce?G.rx:G.rx+.2;}if(S.start.ry!=null){G.ry=S.start.ry;if(reduce)C.ry=G.ry;}}
+ function goHome(){if(S0){G.t.set(...S0.t);G.z=S0.z;if(S0.rx!=null)G.rx=S0.rx;}else{G.t.copy(home);G.z=1;}focused=false;$('home').hidden=true;}
+ const S0=S.start&&S.startPortrait&&cv.clientWidth<cv.clientHeight*.8?Object.assign({},S.start,S.startPortrait):S.start;
+ if(S0){G.t.set(...S0.t);G.z=S0.z;C.t.copy(G.t);$('home').hidden=true;if(S0.rx!=null){G.rx=S0.rx;C.rx=reduce?G.rx:G.rx+.2;}if(S0.ry!=null){G.ry=S0.ry;if(reduce)C.ry=G.ry;}}
  $('labels').onclick=e=>{const b=e.target.closest('.lab');if(b)focusOn(+b.dataset.i);};
  $('home').onclick=goHome;
  const ptr=new Map();let drag=null,pinch=null;
@@ -229,7 +230,7 @@ function build3D(){
   else if(drag){G.ry=drag.ry+(e.clientX-drag.x)*.008;G.rx=clamp(drag.rx+(e.clientY-drag.y)*.004,-.6,RXMAX);}});
  const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(ptr.size===0)drag=null;};
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
- cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.body.classList.contains('xp')))return;e.preventDefault();G.z=clamp(G.z*Math.exp(e.deltaY*.0015),.3,1.6);},{passive:false});
+ cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.body.classList.contains('xp')||document.body.classList.contains('full')))return;e.preventDefault();G.z=clamp(G.z*Math.exp(e.deltaY*.0015),.3,1.6);},{passive:false});
  $('zin').onclick=()=>{G.z=clamp(G.z*.75,.3,1.6);};$('zout').onclick=()=>{G.z=clamp(G.z/.75,.3,1.6);};
  $('xp').onclick=()=>{const on=!document.body.classList.contains('xp');document.body.classList.toggle('xp',on);$('xp').textContent=on?'Cerrar':'Ampliar';$('xp').setAttribute('aria-pressed',String(on));};
 
@@ -285,7 +286,7 @@ function start(id,d){
  const src=d.P||saved;if(src&&typeof src==='object')Object.keys(P).forEach(k=>{if(typeof src[k]===typeof P[k])P[k]=src[k];});
  try{const dl=localStorage.getItem('sim3d:detalle');if(LVL.includes(dl))detail=dl;}catch(e){}
  if(LVL.includes(d.detail))detail=d.detail;$('det').textContent='Detalle: '+LVN[detail];
- base=Object.assign({},d.base||P);if(d.speed)speed=d.speed;started=!!d.started;
+ base=Object.assign({},d.base||P);if(d.speed)speed=d.speed;started=!!d.started||!!mod.autoStart;
  $('slow').setAttribute('aria-pressed',String(speed!==1));
  $('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);
  m=mod.createModel(P);buildControls();buildCharts();buildLessons();resetSim();syncControls();markChips();renderFigs(true);

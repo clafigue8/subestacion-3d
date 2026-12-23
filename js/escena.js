@@ -372,7 +372,7 @@ SUB.scene=function(T,root,U){
  let tPrev=0;
  return{
   view:{w:6.4,h:2.6,cy:.3,rxMax:1.1},
-  start:{t:[-.4,.3,0],z:.62,rx:.5,ry:.55},
+  start:{t:[-.4,.3,0],z:.62,rx:.5,ry:.55},startPortrait:{t:[-.2,.2,0],z:.5,rx:.8},
   layers:[{id:'equipos',name:'Equipos'},{id:'estructuras',name:'Estructuras'},{id:'conductores',name:'Conductores'},{id:'flujo',name:'Flujo de potencia'},{id:'malla',name:'Malla de tierra',on:false},{id:'obra',name:'Obra civil y cerca'},{id:'etiquetas',name:'Etiquetas'}],
   setLayer,setDetail,
   cut:{label:'Corte del transformador: núcleo y devanados',center:[0,.22,0],depth:.5},
