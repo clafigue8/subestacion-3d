@@ -1,0 +1,35 @@
+# Créditos y licencias
+
+Subestación eléctrica 3D, prototipo educativo. Última revisión: 23 de diciembre de 2026.
+
+## Código y recursos de terceros que usa la página
+
+| Recurso | Uso | Licencia | Fuente |
+|---|---|---|---|
+| three.js r128 | Motor de render 3D (se carga desde cdnjs, no se modifica) | MIT, © 2010-2021 three.js authors | https://github.com/mrdoob/three.js |
+| Inter e Inter Tight | Tipografías de la interfaz | SIL Open Font License 1.1 | https://rsms.me/inter |
+
+La licencia MIT permite uso comercial, modificación y distribución, siempre que se conserve el aviso de copyright. La OFL permite usar las fuentes en productos comerciales; lo único que no permite es vender las fuentes por sí solas.
+
+## Programado desde cero para este proyecto
+
+- Modelo eléctrico en por unidad: flujo de carga, regulación con OLTC, cortocircuito trifásico y de fase a tierra con componentes simétricas, corriente de energización, sobretensión por rayo y nivel básico de aislamiento.
+- Protecciones: curvas IEC inversa normal para 50/51 y 50N/51N, recierre 79, diferencial 87T y bloqueo 86.
+- Geometría de todos los equipos (pararrayos, transformadores de medida, seccionadores, interruptores, transformador de potencia, pórticos, aisladores, malla, caseta), texturas de grava, grama y malla ciclón generadas por código, cielo y efectos. No se usan modelos 3D, imágenes ni mapas de entorno de terceros.
+- Fichas de equipos, diagrama unifilar en vivo y prediseño con lista de equipos y campos de costo vacíos.
+- `motor/engine.js` y `motor/estilo.css` vienen del repositorio simulaciones-3d de la misma autora, con cambios para este proyecto: la escena recibe el renderizador, se puede fijar el ángulo inicial de la cámara y el límite de inclinación.
+
+## Fuentes tomadas solo como referencia o inspiración
+
+No se copió código, modelos, textos, tablas ni diseño visual de ninguna.
+
+- Normas IEC 60617 (símbolos del unifilar), ANSI/IEEE C37.2 (números de función de los relés), IEC 60255 (curvas de tiempo inverso), IEEE 80 (malla de tierra) e IEC 60071 (niveles de aislamiento): se usaron como referencia técnica general.
+- Simulaciones PhET, Universidad de Colorado Boulder: idea de experimentos guiados de predecir, probar y explicar.
+
+## Regla para lo que se agregue
+
+Antes de agregar código, modelos o texturas de otra persona, revisar la licencia en su repositorio oficial. Solo usar MIT, Apache 2.0, BSD, CC0 o CC-BY (con atribución), y anotarlo en esta tabla. Nada de recursos propietarios. No poner precios de proveedores ni inventados.
+
+## Derechos sobre el trabajo propio
+
+Todo lo que no es de terceros: Copyright (c) 2026 Claudia Isabel Figueroa. Todos los derechos reservados (ver LICENSE). Las licencias de esta lista cubren solo los componentes de terceros.

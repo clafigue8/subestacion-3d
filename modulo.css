@@ -1,0 +1,91 @@
+/* Estilo de la subestación. © 2026 Claudia Isabel Figueroa. Todos los derechos reservados. */
+:root{--bg:#0d141b;--bg2:#121c25;--panel:#15212b;--line:#283946;--ink:#eef4f8;--mute:#a9bac6;--red:#ff5b4f;--blue:#6fa8ff;--pink:#f2a3c4;--mint:#5fe0b3;--warn:#ffc552;--amber:#f5b544}
+.btn.pri{background:var(--amber);color:#1a1205;border-color:var(--amber)}
+.mods{display:none}
+.stage{background:linear-gradient(180deg,#6e93b8 0%,#a9c1d6 46%,#c9d3d9 60%,#8d9a8c 100%)}
+.stage::after{background:radial-gradient(140% 110% at 50% 40%,transparent 60%,rgba(5,10,16,.45) 100%)}
+.lab{background:rgba(10,18,26,.74);border-color:rgba(255,255,255,.2)}
+.lab:hover{background:rgba(20,40,60,.92)}
+.lab.o{border-color:rgba(245,181,68,.75)}.lab.d{border-color:rgba(111,168,255,.7)}
+.fig.big{background:#1b2c3a}
+.tag{background:rgba(10,18,26,.74)}
+
+/* ficha del equipo sobre la escena */
+.eqcard{position:absolute;left:10px;top:52px;z-index:4;width:min(300px,calc(100% - 20px));background:rgba(10,18,26,.9);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 34px 10px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.eqcard b{display:block;font:600 15px/1.3 "Inter Tight",Inter,sans-serif}
+.eqcard small{display:block;color:var(--amber);font-size:12px;margin:2px 0 4px}
+.eqcard p{margin:0;font-size:13px;line-height:1.45;color:var(--mute);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.eqcard .x{position:absolute;right:4px;top:4px;width:30px;height:30px;border:0;background:none;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+@media(max-width:600px){.eqcard{top:auto;bottom:60px}.eqcard p{-webkit-line-clamp:3}}
+
+/* unifilar */
+#info .uni h2{margin-bottom:4px}
+.hint{color:var(--mute);font-size:13px;margin:4px 0 10px}
+#uni{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;stroke-width:1.8;stroke-linecap:round}
+#uni .u{font:500 10.5px Inter,sans-serif;fill:var(--mute);stroke:none}
+#uni .u.b{fill:var(--ink);font-weight:600}
+#uni .r{font:600 8.5px Inter,sans-serif;fill:var(--ink);stroke:none}
+#uni .rl{fill:#1d2d3a;stroke:var(--blue);stroke-width:1.4}
+#uni .dl{stroke:var(--blue);stroke-width:1;stroke-dasharray:3 3;opacity:.7}
+#uni .hit{fill:transparent;stroke:none;cursor:pointer}
+#uni [data-eq]{cursor:pointer}
+#uni [data-eq].on .hit{fill:rgba(245,181,68,.16);stroke:var(--amber);stroke-width:1;rx:6}
+.eqd{margin-top:14px;padding:14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.eqd h3{margin:0;font:600 18px/1.3 "Inter Tight",Inter,sans-serif}
+.eqd small{color:var(--amber);font-size:13px}
+.eqd dl{margin:10px 0 0}.eqd dt{font-weight:600;font-size:13px;color:var(--mute);margin-top:8px}.eqd dd{margin:2px 0 0;font-size:15px}
+.soe{margin-top:14px}
+.soe h3{margin:0 0 6px;font-size:15px}
+.soe ol{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;font-size:14px}
+.soe li{padding:6px 0;border-top:1px solid var(--line)}
+.soe li span{display:block;font:500 12px ui-monospace,Menlo,monospace;color:var(--mute)}
+
+/* prediseño */
+.pre{width:min(1340px,calc(100% - 2*max(16px,4vw)));margin:0 auto 24px}
+.pre h3{margin:18px 0 4px;font-size:15px;color:var(--amber);text-transform:uppercase;letter-spacing:.04em}
+.preopt{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin:12px 0 6px}
+.preopt .f span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.pre input,.pre select{width:100%;min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px Inter,sans-serif}
+.pre input:focus,.pre select:focus{outline:2px solid var(--amber);outline-offset:1px}
+.phead{display:none}
+.pr{display:grid;gap:8px 10px;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 0;border-top:1px solid var(--line)}
+.pr .pn{grid-column:1/-1}.pr .pt{grid-column:1/-1}
+.pr .pn b{display:block;font-weight:600}.pr .pn small{display:block;color:var(--mute);font-size:13px}
+.pr .pn input+input{margin-top:6px}
+.pr label span,.pr .ps span{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+.pr .pq{position:relative}.pr .pq i{position:absolute;right:8px;bottom:11px;font-style:normal;font-size:12px;color:var(--mute);pointer-events:none}
+.pr .pq i input{pointer-events:auto;width:52px;min-height:28px;padding:2px 6px;font-size:13px}
+.pr .pq>input{padding-right:46px}
+.pr .ps output{display:flex;align-items:center;min-height:42px;font-variant-numeric:tabular-nums;font-weight:600}
+.pr .pdel{grid-column:1/-1;justify-self:start;background:none;border:0;color:var(--red);font:500 14px Inter,sans-serif;padding:4px 0;cursor:pointer}
+@media(min-width:900px){
+ .phead{display:grid;grid-template-columns:minmax(0,1fr) 120px 150px 140px 190px;gap:10px;font-size:12px;color:var(--mute);padding:10px 0 4px}
+ .pr{grid-template-columns:minmax(0,1fr) 120px 150px 140px 190px;align-items:center}
+ .pr .pn,.pr .pt{grid-column:auto}
+ .pr label span,.pr .ps span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .pr .pdel{grid-column:1}
+}
+.preact{flex-wrap:wrap;margin-top:12px}
+.pretot{margin-top:16px;padding:14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.pretot div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-variant-numeric:tabular-nums}
+.pretot .tt{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-size:20px}
+.pretot .tt b{color:var(--amber)}
+.pretot .hint{margin:8px 0 0}
+.cr.prt{display:none}
+
+@media print{
+ body.printpre{background:#fff;color:#000}
+ body.printpre>*:not(#pre){display:none!important}
+ body.printpre #pre{display:block;width:100%;margin:0;background:#fff;border:0;color:#000}
+ body.printpre #pre .preopt,body.printpre #pre .preact,body.printpre #pre .pdel{display:none}
+ body.printpre #pre input{border:0;background:none;color:#000;padding:0;min-height:0}
+ body.printpre #pre .pr{grid-template-columns:minmax(0,1fr) 90px 110px 110px 140px;break-inside:avoid;border-color:#bbb}
+ body.printpre #pre .pr label span,body.printpre #pre .pr .ps span{display:none}
+ body.printpre #pre .pr .pn,body.printpre #pre .pr .pt{grid-column:auto}
+ body.printpre #pre .phead{display:grid;grid-template-columns:minmax(0,1fr) 90px 110px 110px 140px;color:#444}
+ body.printpre #pre h3{color:#000}
+ body.printpre #pre small,body.printpre #pre .note,body.printpre #pre .sub,body.printpre #pre .hint{color:#333}
+ body.printpre #pre .pretot{background:none;border-color:#bbb}
+ body.printpre #pre .pretot .tt b{color:#000}
+ body.printpre .cr.prt{display:block;margin-top:16px;font-size:12px}
+}
