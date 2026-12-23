@@ -256,3 +256,17 @@ body.dgon{overflow:hidden}
 .uniw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding-bottom:6px}
 #uni.wide{width:auto;max-width:none;height:auto;margin:0}
 #uni .u.s{font-size:9px}
+
+/* aviso de que la lectura puede equivocarse y lista de arreglos */
+.dgwarn{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:rgba(255,179,71,.12);border:1px solid rgba(255,179,71,.45);color:#ffd59a;font-size:13px;line-height:1.4}
+.dfix{margin:10px 0;padding:9px 12px;border-radius:10px;background:rgba(255,179,71,.10);border:1px solid rgba(255,179,71,.35);font-size:13px;line-height:1.4}
+.dfix ul{margin:6px 0 0;padding-left:18px}.dfix li{margin:3px 0}
+.uni .uwarn{margin:4px 0 6px;color:#ffd59a;font-size:12.5px;line-height:1.4}
+.uni .uwarn ul{margin:4px 0 0;padding-left:18px}
+.dban .dw{display:block;color:#ffd59a;font-size:12.5px;margin-top:3px}
+
+/* revisión: el mismo unifilar que queda en el panel */
+#dgSvg .uniw{background:#0f161d;border-radius:10px;padding:6px 4px}
+.uniP{display:block;height:auto;stroke-width:1.8;stroke-linecap:round;width:auto;max-width:none}
+.uniP .u{font:500 10.5px Inter,sans-serif;fill:var(--mute);stroke:none}.uniP .u.b{fill:var(--ink);font-weight:600}.uniP .u.s{font-size:9px}
+.uniP .hit{fill:transparent;stroke:none}

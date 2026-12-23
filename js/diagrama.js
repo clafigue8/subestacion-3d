@@ -23,7 +23,11 @@ try{const t=JSON.parse(localStorage.getItem(KEY)||'null');if(t&&typeof t==='obje
  TOP.oos=Array.isArray(t.oos)?[...new Set(t.oos.map(v=>Math.round(+v)).filter(v=>v>=0&&v<TOP.nF))]:[];
  TOP.oosT=TOP.trf&&Array.isArray(t.oosT)?[!!t.oosT[0],!!t.oosT[1]]:[];
  TOP.tts=TOP.trf?arr(t.tts,2,12):[];
- TOP.notes=arr(t.notes,4,140);}}catch(e){}
+ TOP.notes=arr(t.notes,4,140);
+ TOP.fixes=arr(t.fixes,8,160);
+ TOP.tb=TOP.trf?arr(t.tb,2,12):[];TOP.tp=Math.max(0,Math.min(2,Math.round(+t.tp||0)));
+ const num=a=>Array.isArray(a)?a.slice(0,12).map(v=>typeof v==='number'&&v>=0&&v<=1?v:null):[];
+ TOP.lay=t.lay&&typeof t.lay==='object'?{p:num(t.lay.p),f:num(t.lay.f),t:num(t.lay.t),a:num(t.lay.a),tt:num(t.lay.tt),g:typeof t.lay.g==='number'?t.lay.g:null,tie:typeof t.lay.tie==='number'?t.lay.tie:null}:null;}}catch(e){}
 SUB.TOP=TOP;
 const $=id=>document.getElementById(id);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -84,6 +88,13 @@ function detect(raw,pos){
  const bus=[];find(/\bB\s?-?(\d{3})\b/g,m=>{const n='B'+m[1];if(!bus.includes(n))bus.push(n);});
  bus.sort();const mainB=bus.slice(0,2),transB=bus.slice(2);
  if(mainB.length){const xs=mainB.map(n=>[n,xOf(n)]);if(xs.every(a=>a[1]!=null))xs.sort((a,b)=>a[1]-b[1]);ex.bn=xs.map(a=>a[0]);ex.bnx=xs.map(a=>a[1]);}
+ // nombres de las barras de transferencia: la suya, o la de la barra principal + 2 si el diagrama sigue esa regla (B205 → B207)
+ if(ex.bn&&transB.length){const num=n=>+n.slice(1),rule=ex.bn.some(b=>transB.includes('B'+(num(b)+2)));
+  ex.tb=ex.bn.map(b=>{const c='B'+(num(b)+2);if(transB.includes(c))return c;if(rule){ex.tbGuess=(ex.tbGuess||[]).concat(c);return c;}return '';});
+  if(!rule&&transB.length===ex.bn.length)ex.tb=transB.slice();}
+ // transformadores de potencial sobre la barra (TP's)
+ {const tp=[];find(/\bT\s?P\s?'?\s?S\b/g,m=>tp.push(m.index));if(tp.length&&P.length){ex.tpx=P.filter(w=>/^TP'?S$/.test(w.k)).map(w=>w.x).slice(0,2);}
+  if(tp.length)F.push({k:'tp',t:'Transformadores de potencial en la barra',v:String(Math.max(1,(ex.tpx||[]).length)),e:snip(t,tp[0],5)});}
  // barras de transferencia: seccionadores 25 (by-pass) o el texto
  let c25=0;find(/\b25\s?(?:L|B|LB)?\s?\d{1,3}\b/g,()=>c25++);
  let trw=-1;find(/\b(BY-?\s?PASS|TRANSFERENCIA)\b/g,m=>{if(trw<0)trw=m.index;});
@@ -103,7 +114,7 @@ function detect(raw,pos){
  let gw=-1;find(/\b(GENERADOR|GENERACION|U\s?[1-9])\b/g,m=>{if(gw<0){gw=m.index;const u=/^U\s?(\d)$/.exec(m[1]);ex.gname=u?'U'+u[1]:'';}});
  if(!ex.gname&&/\bU[NIL]\b/.test(t))ex.gname='U1';
  const mw=/(\d{1,3}(?:[.,]\d)?)\s*MW\b/.exec(t);
- if(mw&&nn(mw[1])>=0.5){ex.gname=ex.gname||'G';ex.gen={mw:nn(mw[1]),name:ex.gname,x:xOf(ex.gname)!=null&&ex.gname!=='G'?xOf(ex.gname):xOf(mw[0])};F.push({k:'gen',t:'Generador',v:ex.gname+' de '+fk(nn(mw[1]))+' MW'+(gw<0?' (lo deduzco por la potencia en MW; quítalo si no es un generador)':''),e:snip(t,mw.index,mw[0].length)});}
+ if(mw&&nn(mw[1])>=0.5){ex.gname=ex.gname||'G';ex.gen={mw:nn(mw[1]),name:ex.gname,x:xOf(ex.gname)!=null&&ex.gname!=='G'?xOf(ex.gname):xOf(mw[0])};{const gs=P.filter(w=>w.k==='G'&&ex.gen.x!=null&&ex.gen.x-w.x>0&&ex.gen.x-w.x<.06);if(gs.length)ex.gen.x=gs[0].x;}F.push({k:'gen',t:'Generador',v:ex.gname+' de '+fk(nn(mw[1]))+' MW'+(gw<0?' (lo deduzco por la potencia en MW; quítalo si no es un generador)':''),e:snip(t,mw.index,mw[0].length)});}
  else if(gw>=0&&/GENERADOR/.test(t)){ex.gen={mw:0,name:ex.gname||'G'};F.push({k:'gen',t:'Generador',v:'aparece, pero no leí su potencia en MW',e:snip(t,gw,10)});}
  // transformadores de servicio propio (kV/480 V y 3x100 kVA)
  const sp=[],kva=[];find(/(\d{1,2}(?:[.,]\d)?)\s*K\s?V\s*\/\s*(480|440|240|220|208|120)\s*V\b/g,m=>sp.push({s:fk(nn(m[1]))+' kV/'+m[2]+' V',i:m.index,l:m[0].length,x:xOf(m[0])}));
@@ -112,6 +123,9 @@ function detect(raw,pos){
  let spw=-1;find(/\b(S\.\s?P\.?|SERVICIO(?:S)?\s+(?:PROPIO|AUXILIAR)(?:ES)?|SS\.?AA\.?)\b/g,m=>{if(spw<0)spw=m.index;});
  if(sp.length||(spw>=0&&kva.length)){const n=Math.min(2,Math.max(sp.length,kva.length));ex.aux=[];
   for(let k=0;k<n;k++){const a=sp[k],b=kva[k];ex.aux.push({spec:[a&&a.s,b&&b.s].filter(Boolean).join(' · '),x:a&&a.x!=null?a.x:b&&b.x});}
+  // el símbolo queda debajo del rótulo S.P.: usar su posición si está cerca de los datos
+  {const st=P.filter(w=>w.k==='SP'||(w.k==='P'&&P.some(q=>q.k==='S'&&w.x-q.x>0&&w.x-q.x<.03&&Math.abs(w.y-q.y)<.012))).map(w=>w.x);
+   ex.aux.forEach(a=>{if(a.x==null||!st.length)return;const c=st.reduce((p,q)=>Math.abs(q-a.x)<Math.abs(p-a.x)?q:p);if(Math.abs(c-a.x)<.07)a.x=c;});}
   F.push({k:'aux',t:'Servicio propio',v:ex.aux.length+(ex.aux.length===1?' transformador: ':' transformadores: ')+ex.aux.map(a=>a.spec||'sin datos').join('; '),e:sp.length?snip(t,sp[0].i,sp[0].l):snip(t,spw,10)});}
  // alimentadores con nombre (L280, L-205...), fuera de las notas del dibujo
  const lines=t.split('\n'),fn=[],noteL=[];let off=0,fnI=-1;
@@ -146,6 +160,18 @@ function detect(raw,pos){
  if(oth.length)F.push({k:'oth',t:'También aparece',v:oth.join(', '),e:'solo como referencia'});
  const rel=[];[['87T','87T'],['87','87'],['50/51N','50/51N'],['50/51','50/51'],['51N','51N'],['79','79'],['63','63 Buchholz'],['86','86']].forEach(([c,n])=>{if(new RegExp('(^|[^\\d/])'+c.replace('/','\\/')+'(?![\\d/])').test(t)&&!rel.some(r=>r.startsWith(c)))rel.push(n);});
  if(rel.length&&rel.length<=6&&!names)F.push({k:'rel',t:'Protecciones que aparecen',v:rel.join(', '),e:'solo como referencia; no cambian la lista'});
+ // dónde estaba cada equipo en el diagrama (0 = izquierda, 1 = derecha), para dibujarlo igual
+ // los códigos de equipo (22L80...) van a la derecha de su línea: con esa distancia ubico el generador por su 22U1
+ if(P.length&&ex.fx&&ex.gen&&ex.gname){const off=[];(ex.names||[]).forEach((nm,i)=>{const m=/^L\s?-?2?(\d{1,2})$/.exec(nm||'');if(!m||ex.fx[i]==null)return;const c=P.filter(w=>w.k==='22L'+(+m[1]));if(c.length)off.push(c[0].x-ex.fx[i]);});
+  const gb=P.filter(w=>w.k==='22'+key(ex.gname));if(off.length>=2&&gb.length){off.sort((a,b)=>a-b);const o=off[Math.floor(off.length/2)];if(o>0&&o<.05)ex.gen.x=gb[0].x-o;}}
+ if(P.length&&ex.fx){const n=v=>typeof v==='number'&&isFinite(v)?+v.toFixed(4):null;
+  ex.lay={f:ex.fx.map(n),t:(ex.tnx||[]).map(n),a:(ex.aux||[]).map(a=>n(a.x)),g:ex.gen?n(ex.gen.x):null,tie:n(ex.tiex),tt:(ex.tts||[]).map(nm=>n(xOf(nm))),p:(ex.tpx||[]).map(n)};}
+ // recuadros punteados del dibujo: lo que quede dentro está fuera de servicio
+ if(boxes&&boxes.length&&ex.fx&&P.length){const nm=new Set((ex.names||[]).map(key)),yn=P.filter(w=>nm.has(w.k)).map(w=>w.y).sort((a,b)=>a-b),yb=P.filter(w=>/^B\d{3}$/.test(w.k)).map(w=>w.y);
+  const lo=yb.length?Math.min(...yb)-.03:0,hi=yn.length?yn[Math.floor(yn.length/2)]+.02:1,bx=boxes.filter(b=>b.y0>lo&&b.y1<hi),inn=v=>v!=null&&bx.some(b=>v>=b.x0-.008&&v<=b.x1+.008);
+  ex.oosBox=ex.fx.map((v,i)=>inn(v)?i:-1).filter(i=>i>=0);ex.oosTBox=(ex.tts||[]).map(t=>inn(xOf(t)));
+  const nb=[...ex.oosBox.map(i=>(ex.names||[])[i]||'salida '+(i+1)),...(ex.tts||[]).filter((t,k)=>ex.oosTBox[k])];
+  if(nb.length)F.push({k:'oosBox',t:'Recuadros punteados (fuera de servicio)',v:nb.join(', '),e:bx.length+' recuadro'+(bx.length>1?'s':'')+' punteado'+(bx.length>1?'s':'')+' en el dibujo'});}
  return{out,F,ex};
 }
 SUB.dgmDetect=detect;
@@ -189,9 +215,9 @@ function svgTop(o){
 }
 
 /* ---------- estado de la ventana ---------- */
-let txt='',how='',fname='',pdf=null,pageN=1,imgEl=null,pos=null,X={},readOK=true,edited=false,warned=false,busy=false;
+let boxes=null,txt='',how='',fname='',pdf=null,pageN=1,imgEl=null,pos=null,X={},readOK=true,edited=false,warned=false,busy=false;
 function cur(){const P=(window.Engine&&Engine.params&&Engine.params())||{};const p=TOP.p||{};
- X={tn:TOP.tn||[],bn:TOP.bn||[],tie:TOP.tie||'',tts:[],name:TOP.name||'',notes:TOP.notes||[],gname:TOP.gen&&TOP.gen.name||'',auxSpec:(TOP.aux||[]).map(a=>a.spec),auxBus:(TOP.aux||[]).map(a=>a.bus),oosT:TOP.oosT||[]};
+ X={tb:TOP.tb||[],tbGuess:[],tp:TOP.tp||0,lay:TOP.lay||null,fixes:TOP.fixes||[],tn:TOP.tn||[],bn:TOP.bn||[],tie:TOP.tie||'',tts:[],name:TOP.name||'',notes:TOP.notes||[],gname:TOP.gen&&TOP.gen.name||'',auxSpec:(TOP.aux||[]).map(a=>a.spec),auxBus:(TOP.aux||[]).map(a=>a.bus),oosT:TOP.oosT||[]};
  return{vat:p.vat||P.vat||138,vmt:p.vmt||P.vmt||34.5,mva:p.mva?p.mva/TOP.nT:(P.mva||25),z:p.z||P.z||10,nL:TOP.nL,nT:TOP.nT,nF:TOP.nF||P.n||4,split:TOP.split,cap:TOP.cap,capMvar:TOP.capMvar,ali:TOP.ali||'int',
   names:TOP.names||[],n1:TOP.n1,tieOpen:TOP.tieOpen,trf:TOP.trf,gen:TOP.gen||null,aux:TOP.aux||[],oos:TOP.oos||[]};}
 function readForm(){const g=id=>$(id);const o={vat:+g('dg_vat').value,vmt:+g('dg_vmt').value,mva:Math.min(100,Math.max(2.5,nn(g('dg_mva').value)||25)),z:Math.min(14,Math.max(6,nn(g('dg_z').value)||10)),
@@ -227,7 +253,9 @@ function draw(){let o=readForm();$('dg_split').disabled=o.nT!==2;$('dg_splitL').
  $('dg_n1L').hidden=$('dg_tieOL').hidden=!o.split;$('dg_genmwL').hidden=!o.gen;$('dg_genbusL').hidden=!(o.gen&&o.split);
  if($('dg_genbus').options[0])$('dg_genbus').options[0].textContent=X.bn[0]||'Barra 1';if($('dg_genbus').options[1])$('dg_genbus').options[1].textContent=X.bn[1]||'Barra 2';
  const shape=[o.nF,o.names.join(','),o.trf,o.split,$('dg_aux').value].join('|');if(shape!==lastShape){if(+$('dg_aux').value!==$('dg_auxRows').querySelectorAll('input').length||lastShape.split('|')[3]!==String(o.split))auxRows();oosRows(o);lastShape=shape;o=readForm();}
- $('dgSvg').innerHTML=svgTop(o);
+ if(SUB.uniTop){const T={nL:o.nL,nT:o.nT,split:o.split,cap:o.cap,capMvar:o.capMvar,names:o.names,tn:X.tn.slice(0,o.nT),bn:X.bn,tie:o.split?X.tie:'',tieOpen:o.split?o.tieOpen:0,n1:o.split?o.n1:null,trf:o.trf,gen:o.gen&&o.gen.mw>0?o.gen:null,aux:o.aux,oos:o.oos,oosT:o.oosT,tts:o.trf?X.tts:[],lay:X.lay,tb:o.trf?X.tb:[],tp:X.tp};
+  try{$('dgSvg').innerHTML='<div class="uniw">'+SUB.uniTop({vat:o.vat,vmt:o.vmt,mva:o.mva*o.nT,z:o.z,n:o.nF},T)+'</div>';}catch(e){$('dgSvg').innerHTML=svgTop(o);}}
+ else $('dgSvg').innerHTML=svgTop(o);
  const notes=[];if(o.nF>o.names.length&&o.names.length)notes.push(`Faltan nombres para ${o.nF-o.names.length} ${o.nF-o.names.length===1?'alimentador':'alimentadores'}; se numeran solos.`);
  if(o.nT===2)notes.push('La simulación de fallas trata los dos transformadores como uno equivalente en paralelo'+(o.split&&o.tieOpen?', y con el enlace abierto cada barra ve solo su transformador':'')+'.');
  if(o.gen&&o.gen.mw>0)notes.push('El generador aporta potencia y corriente de falla; uso una reactancia subtransitoria típica de 18 % porque el diagrama no la da.');
@@ -250,7 +278,7 @@ async function pdfLib(){const L=await lib(PDFJS+'pdf.min.js','pdfjsLib');
 /* ---------- abrir archivo ---------- */
 function clearFound(){$('dgFound').innerHTML='';}
 async function open(file){
- if(!file)return;fname=file.name||'diagrama';txt='';how='';pdf=null;imgEl=null;pos=null;readOK=false;edited=false;warned=false;$('dgText').value='';clearFound();$('dgOcr').hidden=true;$('dgPages').hidden=true;
+ if(!file)return;fname=file.name||'diagrama';txt='';how='';pdf=null;imgEl=null;pos=null;boxes=null;readOK=false;edited=false;warned=false;$('dgText').value='';clearFound();$('dgOcr').hidden=true;$('dgPages').hidden=true;
  const isPdf=/pdf$/i.test(file.type)||/\.pdf$/i.test(fname);
  $('dgView').innerHTML='';$('dgViewBox').hidden=false;
  if(isPdf){status('Abriendo el PDF…');
@@ -261,7 +289,7 @@ async function open(file){
  else{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{imgEl=im;$('dgView').appendChild(im);$('dgOcr').hidden=false;ocr();};
   im.onerror=()=>fail('No pude abrir esa imagen. Usa JPG, PNG, WebP o PDF.');im.alt='Diagrama cargado';im.src=url;}
 }
-function fail(m){status(m,'bad');$('dgFound').innerHTML=`<p class="dsub bad">Todavía no leí nada de tu diagrama. Si construyes así, saldrá la subestación que ya estaba. Corrige la revisión a mano o escribe el texto del diagrama en "Texto del diagrama".</p>`;}
+function fail(m){status(m,'bad');$('dgFound').innerHTML=`<p class="dsub bad">Todavía no leí nada de tu diagrama. Igual puedes construirla: se arma con valores generales y la corriges en la revisión, o escribe el texto del diagrama en "Texto del diagrama".</p>`;}
 async function showPage(n){pageN=n;status('Dibujando la página '+n+'…');
  const pg=await pdf.getPage(n),vp0=pg.getViewport({scale:1}),sc=Math.min(3,2400/Math.max(vp0.width,vp0.height)),vp=pg.getViewport({scale:sc});
  const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
@@ -270,11 +298,24 @@ async function showPage(n){pageN=n;status('Dibujando la página '+n+'…');
  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]);if(lastY===null||Math.abs(y-lastY)>3)lines.push('');lines[lines.length-1]+=(lines[lines.length-1]?' ':'')+it.str;lastY=y;
   it.str.split(/\s+/).forEach(w=>{if(w)pos.push({s:w,x:Math.max(0,Math.min(1,it.transform[4]/vp0.width)),y:1-Math.max(0,Math.min(1,it.transform[5]/vp0.height))});});});
  const t=lines.join('\n').trim();
+ boxes=dashBoxes(cv);
  if(t.replace(/\s/g,'').length>=15){txt=t;how='pdf';$('dgText').value=t;$('dgOcr').hidden=true;run();}
  else{pos=null;status('Este PDF no trae texto (parece escaneado). Lo leo como imagen…');$('dgOcr').hidden=false;ocr();}}
 
 /* ---------- lectura de imagen (OCR) ---------- */
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+// recuadros punteados (equipo fuera de servicio): busca filas de trazos cortos y parejos, arriba y abajo de un mismo ancho
+function dashBoxes(src){try{const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height;if(!w0||!h0)return [];
+ const W=1400,H=Math.round(h0*W/w0),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(src,0,0,W,H);
+ const d=x.getImageData(0,0,W,H).data,a=new Uint8Array(W*H);for(let i=0;i<W*H;i++)a[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)<140?1:0;
+ const mean=(y,x0,x1)=>{let t=0;for(let i=x0;i<x1;i++)t+=a[y*W+i];return t/(x1-x0);},segs=[];
+ for(let y=3;y<H-3;y++){let cur=[];const flush=()=>{if(cur.length>=5){const ls=cur.map(r=>r[1]-r[0]),m=ls.reduce((p,q)=>p+q,0)/ls.length,sd=Math.sqrt(ls.reduce((p,q)=>p+(q-m)*(q-m),0)/ls.length);if(sd<3.5)segs.push([cur[0][0]/W,cur[cur.length-1][1]/W,y/H]);}cur=[];};
+  let i=0;while(i<W){if(a[y*W+i]){let j=i;while(j<W&&a[y*W+j])j++;const L=j-i,ok=L>=3&&L<=22&&mean(y-3,i,j)<.4&&mean(y+3,i,j)<.4,gp=cur.length?i-cur[cur.length-1][1]:0;
+    if(ok&&cur.length&&gp>=2&&gp<=16)cur.push([i,j]);else{flush();if(ok)cur=[[i,j]];}i=j;}else i++;}
+  flush();}
+ segs.sort((p,q)=>p[2]-q[2]);const m=[];segs.forEach(sg=>{const q=m.find(q=>Math.abs(q[0]-sg[0])<.01&&Math.abs(q[1]-sg[1])<.01&&sg[2]-q[2]<.006);if(q)q[2]=sg[2];else m.push(sg.slice());});
+ const box=[];m.forEach((p,i)=>{if(p[1]-p[0]<.035)return;for(let j=i+1;j<m.length;j++){const q=m[j];if(Math.abs(q[0]-p[0])<.012&&Math.abs(q[1]-p[1])<.012&&q[2]-p[2]>.05&&q[2]-p[2]<.4){box.push({x0:Math.min(p[0],q[0]),x1:Math.max(p[1],q[1]),y0:p[2],y1:q[2]});break;}}});
+ return box.slice(0,12);}catch(e){return [];}}
 async function ocr(){if(!imgEl||busy)return;busy=true;const b=$('dgOcrBtn');b.disabled=true;status('Descargando el lector de imágenes (unos 5 MB la primera vez)…');let w=null;
  try{const T=await lib(TESS,'Tesseract');
   // agrandar y pasar a gris: los textos de un unifilar son pequeños
@@ -284,6 +325,7 @@ async function ocr(){if(!imgEl||busy)return;busy=true;const b=$('dgOcrBtn');b.di
   w=await T.createWorker('spa',1,{logger:m=>{if(m&&m.status==='recognizing text')status('Leyendo la imagen… '+Math.round((m.progress||0)*100)+' %');else if(m&&m.status)status('Preparando el lector…');}});
   // modo de texto disperso: un unifilar es un dibujo con etiquetas sueltas, no un párrafo
   await w.setParameters({tessedit_pageseg_mode:'11'});
+  boxes=dashBoxes(imgEl);
   const r=await w.recognize(cv);const d=r&&r.data||{};
   txt=(d.text||'').trim();how='ocr';$('dgText').value=txt;
   pos=(d.words||[]).filter(q=>q.text&&q.bbox).map(q=>({s:q.text,x:(q.bbox.x0+q.bbox.x1)/2/cv.width,y:(q.bbox.y0+q.bbox.y1)/2/cv.height}));
@@ -293,32 +335,52 @@ async function ocr(){if(!imgEl||busy)return;busy=true;const b=$('dgOcrBtn');b.di
  if(w)try{await w.terminate();}catch(e){}
  busy=false;b.disabled=false;}
 
+
+/* ---------- arreglos de lo que se ve mal leído ---------- */
+// Corrige errores típicos del OCR y piezas que faltan, y deja anotado cada cambio para que se revise.
+function fixup(o,out){const fx=[],kv=v=>String(+v.toFixed(2)).replace('.',',');
+ if(out&&out.mva>100&&out.mva/10>=2.5&&out.mva/10<=100){fx.push('Potencia: leí '+kv(out.mva)+' MVA, que no es común; la dejé en '+kv(out.mva/10)+' MVA.');o.mva=out.mva/10;}
+ (o.aux||[]).forEach((a,k)=>{const m=/^\s*(\d+(?:[.,]\d+)?)\s*kV/i.exec(a.spec||'');if(!m)return;const v=+m[1].replace(',','.');
+  if(v<5&&o.vmt>=10&&Math.abs(10+v-o.vmt)<=1.5){const nv=kv(10+v);fx.push('Servicio propio '+(k+1)+': leí '+m[1]+' kV, seguro le faltó el 1; lo puse en '+nv+' kV.');a.spec=a.spec.replace(m[0],nv+' kV');}});
+ const fixPre=(arr,what)=>{if(!arr||arr.length<2)return arr;const cnt={};arr.forEach(v=>{const c=(/^[A-Z]/.exec(v)||[])[0];if(c)cnt[c]=(cnt[c]||0)+1;});
+  const L=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];if(!L||cnt[L]<2)return arr;
+  return arr.map(v=>{const m=/^[1Il|!](\d{2,4})$/.exec(v)||/^(\d{3,4})$/.exec(v);if(m){const nv=L+m[1];fx.push(what+': leí "'+v+'"; lo cambié a '+nv+' como los demás.');return nv;}return v;});};
+ o.names=fixPre(o.names,'Nombre de salida');X.tn=fixPre(X.tn,'Nombre de transformador');
+ if(o.names&&o.names.length){const seen={};o.names=o.names.map(v=>{if(seen[v]){seen[v]++;const nv=v+'-'+seen[v];fx.push('La salida '+v+' salía repetida; la segunda quedó como '+nv+'.');return nv;}seen[v]=1;return v;});
+  if(o.names.length<o.nF){const add=[];for(let j=o.names.length;j<o.nF;j++){add.push('Salida '+(j+1));}fx.push('Faltaban nombres para '+add.length+' salidas; les puse '+add.join(', ')+'.');o.names=o.names.concat(add);}}
+ if(o.split&&o.nT===2&&X.tp===1)fx.push('Leí los TP de una sola barra; dibujé también los de la otra, como es usual con barra partida.');
+ (X.tbGuess||[]).forEach(b=>fx.push('No leí el nombre de una barra de transferencia; por la regla de las demás la llamé '+b+'.'));
+ if(o.nT===2&&X.tn.length===1){X.tn=X.tn.concat(['T2']);fx.push('Solo leí el nombre de un transformador; al segundo le puse T2.');}
+ if(o.split&&(o.n1==null||o.n1<1||o.n1>=o.nF)&&o.nF>1){o.n1=Math.ceil(o.nF/2);fx.push('No supe cuántas salidas van en cada barra; repartí '+o.n1+' y '+(o.nF-o.n1)+'.');}
+ if(o.gen&&o.gen.mw>o.mva*o.nT*1.5)fx.push('El generador de '+kv(o.gen.mw)+' MW es más grande que los transformadores; revisa si leí bien sus MW.');
+ return fx;}
 /* ---------- mostrar lo encontrado y llenar la revisión ---------- */
+function showFix(){const e=$('dgFix');if(!e)return;const f=X.fixes||[];e.hidden=!f.length;e.innerHTML=f.length?'<b>Lo que corregí o supuse (revísalo):</b><ul>'+f.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'';}
 function run(){const t=$('dgText').value;const {out,F,ex}=detect(t,t===txt?pos:null);
  const src=how==='ocr'?' leído de la imagen':how==='pdf'?' del PDF':'';
  readOK=F.some(f=>!/^(rel|oth|oosl|notes)$/.test(f.k));
  $('dgFound').innerHTML=readOK?`<p class="dsub">Encontré esto en el texto${src}. Lo que no encontré queda como estaba. Revisa y corrige a la derecha antes de construir.</p><ul class="dfl">`+F.map(f=>`<li><b>${esc(f.t)}:</b> ${esc(f.v)}<small>${esc(f.e)}</small></li>`).join('')+'</ul>'
-  :`<p class="dsub bad">No encontré datos del diagrama en el texto${src}. Si construyes así, saldrá la subestación que ya estaba. Escribe en "Texto del diagrama", por ejemplo "138/13,8 kV, 2 transformadores de 50 MVA, alimentadores L1 a L9", o ajusta la revisión a mano.</p>`;
+  :`<p class="dsub bad">No encontré datos del diagrama en el texto${src}. Igual puedes construirla: se arma con valores generales y la corriges. También puedes escribir en "Texto del diagrama", por ejemplo "138/13,8 kV, 2 transformadores de 50 MVA, alimentadores L1 a L9", o ajusta la revisión a mano.</p>`;
  if(how==='ocr'||!readOK)$('dgTextBox').open=true;
  status(readOK?(how==='ocr'?'Leí el texto de la imagen. La lectura de imágenes se equivoca a veces: revisa lo encontrado antes de construir.':'Leí el texto. Revisa lo encontrado antes de construir.'):'No encontré datos del diagrama.',readOK?'ok':'bad');
  const o=Object.assign(readForm(),out);
- X.tn=ex.tn||[];X.bn=ex.bn||[];X.tie=ex.tie||'';X.tts=ex.tts||[];X.name=ex.name||'';X.notes=ex.notes||[];X.gname=ex.gen&&ex.gen.name||'';
+ X.lay=ex.lay||null;X.tb=ex.tb||[];X.tbGuess=ex.tbGuess||[];X.tp=ex.tpx?ex.tpx.length:(F.some(f=>f.k==='tp')?1:0);X.tn=ex.tn||[];X.bn=ex.bn||[];X.tie=ex.tie||'';X.tts=ex.tts||[];X.name=ex.name||'';X.notes=ex.notes||[];X.gname=ex.gen&&ex.gen.name||'';
  if(ex.names)o.names=ex.names;else if(out.nF)o.names=[];
  if(ex.n1!=null)o.n1=ex.n1;else if(out.split)o.n1=null;
  if(ex.tieOpen!=null)o.tieOpen=ex.tieOpen;
  if(ex.gen)o.gen={mw:ex.gen.mw||0,name:ex.gen.name,bus:ex.gen.bus||1};
  if(ex.aux)o.aux=ex.aux.map((a,k)=>({spec:a.spec,bus:a.bus||k+1}));
- o.oos=ex.oosHint||[];o.oosT=[];
- fill(o);edited=false;
+ o.oos=[...new Set([...(ex.oosHint||[]),...(ex.oosBox||[])])].sort((a,b)=>a-b);o.oosT=(ex.oosTBox||[]).slice(0,2).map(Boolean);
+ X.fixes=fixup(o,out);if(!readOK)X.fixes.unshift('No pude leer datos del diagrama; armé con valores generales para que corrijas en la revisión.');
+ fill(o);edited=false;showFix();
  const fo=$('dgFound');if(fo&&fo.scrollIntoView&&matchMedia('(max-width:760px)').matches)fo.scrollIntoView({block:'start',behavior:'smooth'});}
 
 /* ---------- construir ---------- */
 function build(){
- if(fname&&!readOK&&!edited&&!warned){warned=true;status('No leí nada de tu diagrama, así que construiría la subestación que ya estaba. Corrige la revisión o toca Construir otra vez para armarla así.','bad');return;}
  const o=readForm();
  const T={nL:o.nL,nT:o.nT,nF:o.nF,split:o.split,cap:o.cap,capMvar:o.capMvar,ali:o.ali,src:fname||'datos escritos a mano',name:X.name,
   names:o.names,tn:X.tn.slice(0,o.nT),bn:o.split||o.trf?X.bn:[],tie:o.split?X.tie:'',tieOpen:o.split?o.tieOpen:0,n1:o.split?o.n1:null,trf:o.trf,
-  gen:o.gen&&o.gen.mw>0?o.gen:null,aux:o.aux,oos:o.oos,oosT:o.oosT,tts:o.trf?(X.tts||[]).slice(0,2):[],notes:X.notes,
+  gen:o.gen&&o.gen.mw>0?o.gen:null,aux:o.aux,oos:o.oos,oosT:o.oosT,tts:o.trf?(X.tts||[]).slice(0,2):[],notes:X.notes,fixes:(X.fixes||[]).slice(0,8),lay:X.lay||null,tb:o.trf?(X.tb||[]).slice(0,2):[],tp:Math.min(2,X.tp||0),
   p:{vat:o.vat,vmt:o.vmt,mva:o.mva*o.nT,z:o.z,n:o.nF}};
  try{localStorage.setItem(KEY,JSON.stringify(T));localStorage.setItem(PK,JSON.stringify(T.p));if(SUB.pre&&SUB.pre.opt)SUB.pre.opt({ali:o.ali});}
  catch(e){status('No pude guardar en este navegador, así que no puedo reconstruir la escena.','bad');return;}
@@ -336,7 +398,8 @@ function banner(){const e=$('dgBanner');if(!e)return;if(!TOP.src){e.hidden=true;
  if(TOP.trf)parts.push('barras de transferencia');if(TOP.gen)parts.push('generador '+TOP.gen.name+' de '+fk(TOP.gen.mw)+' MW');
  if(TOP.aux&&TOP.aux.length)parts.push(pl(TOP.aux.length,'servicio propio','servicios propios'));if(TOP.cap)parts.push('banco de capacitores');
  const off=(TOP.oos||[]).map(j=>(TOP.names&&TOP.names[j])||'alimentador '+(j+1));if(off.length)parts.push(off.join(' y ')+' fuera de servicio');
- e.querySelector('span').textContent=`Armada desde tu diagrama${TOP.name?' de la subestación '+TOP.name:''} (${TOP.src}): ${parts.join(', ')}.`;}
+ const sp=e.querySelector('span');sp.textContent=`Armada desde tu diagrama${TOP.name?' de la subestación '+TOP.name:''} (${TOP.src}): ${parts.join(', ')}.`;
+ const w=document.createElement('small');w.className='dw';w.textContent='La lectura automática puede equivocarse'+((TOP.fixes||[]).length?'; corregí o supuse '+TOP.fixes.length+(TOP.fixes.length===1?' cosa':' cosas')+', revísalas en el diagrama.':'; revísala en el diagrama.');sp.appendChild(w);}
 SUB.dgmBanner=banner;
 
 function wire(){if(!$('dgm'))return;
