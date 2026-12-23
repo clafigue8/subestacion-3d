@@ -127,7 +127,10 @@ function csv(){if(!lastP)return;const R=items(lastP),q=v=>'"'+String(v==null?'':
   ['Grupo','Partida','Especificación','Cantidad','Unidad','Precio unitario','Subtotal','Proveedor o nota']];
  R.forEach(r=>{const o=st.row[r.id]||{},p=num(o.p),qq=rowQ(r);L.push([r.g,r.name,r.spec,qq==null?'':qq,r.u,p==null?'':p,p!=null&&qq!=null?+(p*qq).toFixed(2):'',o.n||'']);});
  L.push([],['Imprevistos %',st.opt.imprev||''],['Impuestos %',st.opt.imp||''],[],['Especificaciones típicas de referencia: confirmar con los estudios y las normas de la empresa eléctrica.'],['© 2026 Claudia Isabel Figueroa. Todos los derechos reservados.']);
- const blob=new Blob(['\ufeff'+L.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const txt=L.map(r=>r.map(q).join(';')).join('\r\n'),blob=new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'});
+ let framed=false;try{framed=window.top!==window;}catch(e){framed=true;}
+ if(framed){const btn=$('preCsv'),old=btn.textContent;const done=ok=>{btn.textContent=ok?'Copiado: pégalo en Excel':'No se pudo copiar';setTimeout(()=>btn.textContent=old,2500);};
+  try{navigator.clipboard.writeText(txt).then(()=>done(true),()=>done(false));}catch(e){done(false);}return;}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='prediseno-subestacion.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 
 /* ---------- eventos ---------- */
@@ -142,8 +145,8 @@ function wire(){
  $('preBody').addEventListener('click',e=>{const b=e.target.closest('.pdel');if(!b)return;const id=b.closest('.pr').dataset.id;st.extra=st.extra.filter(x=>x.id!==id);delete st.row[id];save();render(lastP);});
  $('preAdd').addEventListener('click',()=>{st.extra.push({id:'x'+(st.nx++),name:'',spec:'',u:'pza'});save();render(lastP);const all=document.querySelectorAll('#preBody .en');const l=all[all.length-1];if(l)l.focus();});
  $('preCsv').addEventListener('click',csv);
- $('prePrint').addEventListener('click',()=>{document.body.classList.add('printpre');setTimeout(()=>{print();setTimeout(()=>document.body.classList.remove('printpre'),400);},50);});
- $('preClear').addEventListener('click',()=>{if(!confirm('¿Borrar todos los precios escritos? Las cantidades y las notas se quedan.'))return;for(const id in st.row){delete st.row[id].p;}save();render(lastP);});
+ $('prePrint').addEventListener('click',()=>{document.body.classList.add('printpre');setTimeout(()=>{try{print();}catch(e){}setTimeout(()=>document.body.classList.remove('printpre'),400);},50);});
+ $('preClear').addEventListener('click',e=>{const btn=e.currentTarget;if(!btn.dataset.arm){btn.dataset.arm=1;const old=btn.textContent;btn.textContent='Toca otra vez para borrar los precios';btn.classList.add('warn');setTimeout(()=>{delete btn.dataset.arm;btn.textContent=old;btn.classList.remove('warn');},3500);return;}delete btn.dataset.arm;btn.textContent='Borrar precios';btn.classList.remove('warn');for(const id in st.row){delete st.row[id].p;}save();render(lastP);});
  $('preQty').addEventListener('click',()=>{for(const id in st.row){delete st.row[id].q;}save();render(lastP);});
 }
 SUB.pre={update(P){wire();const k=['vat','vmt','mva','z','scc','n','pick51'].map(x=>P[x]).join('|');if(k!==lastKey){lastKey=k;render(Object.assign({},P));

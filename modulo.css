@@ -89,3 +89,5 @@
  body.printpre #pre .pretot .tt b{color:#000}
  body.printpre .cr.prt{display:block;margin-top:16px;font-size:12px}
 }
+
+.pre .btn.warn{background:#b3261e;color:#fff;border-color:#b3261e}
