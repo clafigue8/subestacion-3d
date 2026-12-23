@@ -180,7 +180,7 @@ function codesF(name,j){const m=/^L\s?-?2(\d\d)$/.exec(name||'');if(m){const d=S
 function codesT(name,k){const m=/^T\d(\d\d)$/.exec(name||'');if(m)return{h:'52T'+m[1],b:'22T'+m[1],s:'21T'+m[1]};const t=name||'T'+(k+1);return{h:'52-'+t+'A',b:'52-'+t+'B',s:'89-'+t};}
 function unifilarTop(P,o,TPx){
  const TP=TPx||SUB.TOP,s=o&&o.st,esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const nT=TP.nT===2?2:1,nL=TP.nL===2?2:1,sp=!!TP.split&&nT===2,n=Math.max(1,s?s.n:Math.round(P.n)),names=TP.names||[],OO=TPx?new Set(TPx.oos||[]):(SUB.OOS||new Set());
+ const nT=TP.nT===2?2:1,nL=TP.nL===2?2:1,sp=!!TP.split&&nT===2,n=Math.max(1,s?s.n:Math.round(P.n)),names=TP.names||[],OO=TPx?new Set(TPx.oos||[]):(SUB.OOS||new Set()),N24=new Set(TP.no24||[]);
  const n1=sp?Math.max(0,Math.min(n,TP.n1==null?Math.ceil(n/2):TP.n1)):n,trf=!!TP.trf,tts=TP.tts||[],oT=TP.oosT||[];
  const gen=TP.gen&&TP.gen.mw>0?TP.gen:null,aux=(TP.aux||[]).slice(0,2),tn=TP.tn||[],bn=TP.bn||[];
  const tE=s?s.trafoE:true,bE=s?s.busE:true,cT=tE?ON:OFF,cB=bE?ON:OFF,lL=s&&!s.dsc.L?OFF:ON;
@@ -227,7 +227,7 @@ function unifilarTop(P,o,TPx){
  // barras principales
  segs.forEach((sg,k)=>{g+=`<g data-eq="barra"><rect class="hit" x="${sg.x0}" y="${B-8}" width="${sg.w}" height="16"/>${`<line x1="${sg.x0}" y1="${B}" x2="${sg.x1}" y2="${B}" stroke="${cB}" stroke-width="4"/>`}</g>`+`<text x="${sg.x0}" y="${B-8}" class="u b">${esc(bn[k]||(k?'Barra 2':'Barra '+fmt(P.vmt,P.vmt%1?1:0)+' kV'))}</text>`;});
  if(o)g+=`<text x="${segs[segs.length-1].x1}" y="${B+18}" text-anchor="end" class="u">${fmt(o.kv,1)} kV</text>`;
- if(sp){const c=(segs[0].x1+segs[1].x0)/2,op=!!TP.tieOpen;g+=`<g data-eq="enlace">${L(segs[0].x1,B,c-14,B,cB)}${L(c+14,B,segs[1].x0,B,cB)}</g>`+ds(c,B,!op,cB,'enlace','',true).replace('<g data-eq="enlace">','<g data-eq="enlace">')+lab(c,B-30,(TP.tie||'Enlace')+(op?' · abierto':''),'middle');}
+ if(sp){const c=(segs[0].x1+segs[1].x0)/2,op=!!TP.tieOpen;g+=`<g data-eq="enlace">${L(segs[0].x1,B,c-14,B,cB)}${L(c+14,B,segs[1].x0,B,cB)}</g>`+ds(c,B,!op,cB,'enlace','',true).replace('<g data-eq="enlace">','<g data-eq="enlace">')+lab(c,B+20,(TP.tie||'Enlace')+(op?' · abierto':''),'middle');}
  // líneas y transformadores
  const tx=[];segs.forEach(sg=>sg.up.forEach(q=>{if(q.T!=null||(q.T===null&&!sp))tx.push(q.x);}));
  const txs=sp?[segs[0].up.find(q=>q.T===0).x,segs[1].up.find(q=>q.T===1).x]:segs[0].up.filter(q=>'T' in q).map(q=>q.x);
@@ -258,7 +258,7 @@ function unifilarTop(P,o,TPx){
   g+=L(x,B,x,B+13,cU)+ds(x,B+26,!off,cU,'seccionador',c.s)+L(x,B+39,x,B+49,off?OFF:cU)+bk(x,B+62,cl,off?OFF:cU,'interruptor',c.b)+L(x,B+75,x,B+85,cc)+ds(x,B+98,!off,cc,'seccionador',c.l);
   const yb=trf?TB+44:B+130;
   g+=`<g data-eq="alimentador"><rect class="hit" x="${x-16}" y="${B+111}" width="32" height="${yb-B-95}"/>${L(x,B+111,x,yb,cc)}<path d="M${x-4} ${yb-8} L${x} ${yb} L${x+4} ${yb-8}" fill="none" stroke="${cc}"/><text x="${x}" y="${yb+13}" text-anchor="middle" class="u b">${esc(names[j]||'A'+(j+1))}</text></g>`;
-  if(trf)g+=L(x,B+118,x+14,B+118,cc)+ds(x+14,B+132,false,OFF,'transferencia',c.p)+L(x+14,B+145,x+14,TB,OFF)+`<g data-eq="seccionador"><rect class="hit" x="${x-6}" y="${TB+4}" width="28" height="22"/>${L(x,TB+14,x+12,TB+14,cc)}${L(x+12,TB+14,x+12,TB+18,cc)}${L(x+8,TB+18,x+16,TB+18,cc)}${L(x+9,TB+21,x+15,TB+21,cc)}${lab(x+17,TB+12,c.e)}</g>`;
+  if(trf)g+=L(x,B+118,x+14,B+118,cc)+ds(x+14,B+132,false,OFF,'transferencia',c.p)+L(x+14,B+145,x+14,TB,OFF)+(N24.has(j)?'':`<g data-eq="seccionador"><rect class="hit" x="${x-6}" y="${TB+4}" width="28" height="22"/>${L(x,TB+14,x+12,TB+14,cc)}${L(x+12,TB+14,x+12,TB+18,cc)}${L(x+8,TB+18,x+16,TB+18,cc)}${L(x+9,TB+21,x+15,TB+21,cc)}${lab(x+17,TB+12,c.e)}</g>`);
   if(off)g+=`<g data-eq="fuera"><rect x="${x-14}" y="${B+10}" width="${trf?60:50}" height="${(trf?TB:B+112)-B-6}" fill="none" stroke="#ff8f7a" stroke-dasharray="4 3"/></g>`;
   if(j===sF&&s&&(s.fault===1||s.fault===2)&&(s.arc||s.undet))g+=bolt(x+10,yb-14);}));
  const H=(trf?TB+64:B+150);

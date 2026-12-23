@@ -25,7 +25,7 @@ try{const t=JSON.parse(localStorage.getItem(KEY)||'null');if(t&&typeof t==='obje
  TOP.tts=TOP.trf?arr(t.tts,2,12):[];
  TOP.notes=arr(t.notes,4,140);
  TOP.fixes=arr(t.fixes,8,160);
- TOP.tb=TOP.trf?arr(t.tb,2,12):[];TOP.tp=Math.max(0,Math.min(2,Math.round(+t.tp||0)));
+ TOP.tb=TOP.trf?arr(t.tb,2,12):[];TOP.no24=TOP.trf&&Array.isArray(t.no24)?[...new Set(t.no24.map(v=>Math.round(+v)).filter(v=>v>=0&&v<TOP.nF))]:[];TOP.tp=Math.max(0,Math.min(2,Math.round(+t.tp||0)));
  const num=a=>Array.isArray(a)?a.slice(0,12).map(v=>typeof v==='number'&&v>=0&&v<=1?v:null):[];
  TOP.lay=t.lay&&typeof t.lay==='object'?{p:num(t.lay.p),f:num(t.lay.f),t:num(t.lay.t),a:num(t.lay.a),tt:num(t.lay.tt),g:typeof t.lay.g==='number'?t.lay.g:null,tie:typeof t.lay.tie==='number'?t.lay.tie:null}:null;}}catch(e){}
 SUB.TOP=TOP;
@@ -166,6 +166,27 @@ function detect(raw,pos){
   const gb=P.filter(w=>w.k==='22'+key(ex.gname));if(off.length>=2&&gb.length){off.sort((a,b)=>a-b);const o=off[Math.floor(off.length/2)];if(o>0&&o<.05)ex.gen.x=gb[0].x-o;}}
  if(P.length&&ex.fx){const n=v=>typeof v==='number'&&isFinite(v)?+v.toFixed(4):null;
   ex.lay={f:ex.fx.map(n),t:(ex.tnx||[]).map(n),a:(ex.aux||[]).map(a=>n(a.x)),g:ex.gen?n(ex.gen.x):null,tie:n(ex.tiex),tt:(ex.tts||[]).map(nm=>n(xOf(nm))),p:(ex.tpx||[]).map(n)};}
+ // lo que se ve en la imagen y no trae texto: los seccionadores 24 a tierra y los TP sin rótulo
+ if(bin&&P.length&&ex.fx){const {a,W,H}=bin,dk=(x0,x1,y0,y1)=>{x0=Math.max(0,Math.round(x0*W));x1=Math.min(W,Math.round(x1*W));y0=Math.max(0,Math.round(y0*H));y1=Math.min(H,Math.round(y1*H));if(x1<=x0||y1<=y0)return 0;let t=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)t+=a[y*W+x];return t/((x1-x0)*(y1-y0));};
+  const med=v=>{const q=v.slice().sort((p,r)=>p-r);return q.length?q[Math.floor(q.length/2)]:null;},nm=new Set((ex.names||[]).map(key)),yN=med(P.filter(w=>nm.has(w.k)).map(w=>w.y));
+  // 24 a tierra: debajo de la barra de transferencia, a la derecha de cada salida; si el hueco está vacío, esa salida no lo tiene
+  const yT=med(P.filter(w=>(ex.tb||[]).includes(w.k)).map(w=>w.y));
+  if(ex.tb&&ex.tb.length&&yT!=null&&yN!=null&&yN-yT>.03){const dd=ex.fx.map(x=>x==null?null:dk(x+.008,x+.045,yT+.008,yN-.02)),m=med(dd.filter(v=>v!=null));
+   if(m>.02){ex.no24=dd.map((v,i)=>v!=null&&v<m*.45?i:-1).filter(i=>i>=0);if(ex.no24.length)F.push({k:'no24',t:'Salidas sin seccionador 24 a tierra',v:ex.no24.map(i=>ex.names[i]||'salida '+(i+1)).join(', '),e:'no hay símbolo a tierra junto a esa salida en el dibujo'});}}
+  // TP: líneas cortas que suben de la barra y no son de otro equipo
+  const yB=med(P.filter(w=>/^B\d{3}$/.test(w.k)&&!(ex.tb||[]).includes(w.k)).map(w=>w.y));
+  if(yB!=null){let br=-1,bs=0;for(let y=Math.max(1,Math.round((yB-.03)*H));y<Math.min(H,Math.round((yB+.04)*H));y++){let t=0;for(let x=0;x<W;x++)t+=a[y*W+x];if(t>bs){bs=t;br=y;}}
+   if(bs>W*.5){let top=br;while(top>1){let t=0;for(let x=0;x<W;x++)t+=a[(top-1)*W+x];if(t>bs*.5)top--;else break;}
+    const col=x=>{let miss=0;for(let k=4;k<=20;k++){if(!a[(top-k)*W+x]&&!a[(top-k)*W+x+1]&&!a[(top-k)*W+x-1]){if(++miss>1)return false;}}return true;},st=[];
+    for(let x=2;x<W-2;x++){if(col(x)){let j=x;while(j<W-2&&col(j))j++;if(j-x<=8&&x>W*.015&&j<W*.985)st.push((x+j)/2/W);x=j;}}
+    const free=st.slice(),take=(v,tol)=>{if(v==null||!free.length)return null;let b=0;free.forEach((q,i)=>{if(Math.abs(q-v)<Math.abs(free[b]-v))b=i;});if(Math.abs(free[b]-v)>tol)return null;return free.splice(b,1)[0];};
+    const hx=P.filter(w=>w.k==='HACIA').map(w=>w.x).sort((p,r)=>p-r);
+    const useH=hx.length&&hx.length===(ex.tnx||[]).length;(useH?hx:(ex.tnx||[])).forEach((v,k)=>{const g=take(v,.09);if(g!=null&&ex.tnx)ex.tnx[k]=g;});
+    (ex.aux||[]).forEach(q=>{const g=take(q.x,.045);if(g!=null)q.x=g;});if(ex.gen){const g=take(ex.gen.x,.045);if(g!=null)ex.gen.x=g;}
+    const tp=[];(ex.tpx||[]).forEach(v=>{const g=take(v,.05);tp.push(g!=null?g:v);});
+    if(ex.tiex!=null&&tp.length&&tp.length<2&&free.length){const side=v=>v<ex.tiex?0:1,need=1-side(tp[0]),c=free.filter(v=>side(v)===need);if(c.length){tp.push(c[0]);ex.tpImg=true;}}
+    if(tp.length)ex.tpx=tp.slice(0,2);}}}
+ if(ex.lay){const r=v=>typeof v==='number'&&isFinite(v)?+v.toFixed(4):null;ex.lay.p=(ex.tpx||[]).map(r);ex.lay.t=(ex.tnx||[]).map(r);ex.lay.a=(ex.aux||[]).map(q=>r(q.x));ex.lay.g=ex.gen?r(ex.gen.x):null;}
  // recuadros punteados del dibujo: lo que quede dentro está fuera de servicio
  if(boxes&&boxes.length&&ex.fx&&P.length){const nm=new Set((ex.names||[]).map(key)),yn=P.filter(w=>nm.has(w.k)).map(w=>w.y).sort((a,b)=>a-b),yb=P.filter(w=>/^B\d{3}$/.test(w.k)).map(w=>w.y);
   const lo=yb.length?Math.min(...yb)-.03:0,hi=yn.length?yn[Math.floor(yn.length/2)]+.02:1,bx=boxes.filter(b=>b.y0>lo&&b.y1<hi),inn=v=>v!=null&&bx.some(b=>v>=b.x0-.008&&v<=b.x1+.008);
@@ -215,9 +236,9 @@ function svgTop(o){
 }
 
 /* ---------- estado de la ventana ---------- */
-let boxes=null,txt='',how='',fname='',pdf=null,pageN=1,imgEl=null,pos=null,X={},readOK=true,edited=false,warned=false,busy=false;
+let boxes=null,bin=null,txt='',how='',fname='',pdf=null,pageN=1,imgEl=null,pos=null,X={},readOK=true,edited=false,warned=false,busy=false;
 function cur(){const P=(window.Engine&&Engine.params&&Engine.params())||{};const p=TOP.p||{};
- X={tb:TOP.tb||[],tbGuess:[],tp:TOP.tp||0,lay:TOP.lay||null,fixes:TOP.fixes||[],tn:TOP.tn||[],bn:TOP.bn||[],tie:TOP.tie||'',tts:[],name:TOP.name||'',notes:TOP.notes||[],gname:TOP.gen&&TOP.gen.name||'',auxSpec:(TOP.aux||[]).map(a=>a.spec),auxBus:(TOP.aux||[]).map(a=>a.bus),oosT:TOP.oosT||[]};
+ X={no24:TOP.no24||[],tpImg:false,tb:TOP.tb||[],tbGuess:[],tp:TOP.tp||0,lay:TOP.lay||null,fixes:TOP.fixes||[],tn:TOP.tn||[],bn:TOP.bn||[],tie:TOP.tie||'',tts:[],name:TOP.name||'',notes:TOP.notes||[],gname:TOP.gen&&TOP.gen.name||'',auxSpec:(TOP.aux||[]).map(a=>a.spec),auxBus:(TOP.aux||[]).map(a=>a.bus),oosT:TOP.oosT||[]};
  return{vat:p.vat||P.vat||138,vmt:p.vmt||P.vmt||34.5,mva:p.mva?p.mva/TOP.nT:(P.mva||25),z:p.z||P.z||10,nL:TOP.nL,nT:TOP.nT,nF:TOP.nF||P.n||4,split:TOP.split,cap:TOP.cap,capMvar:TOP.capMvar,ali:TOP.ali||'int',
   names:TOP.names||[],n1:TOP.n1,tieOpen:TOP.tieOpen,trf:TOP.trf,gen:TOP.gen||null,aux:TOP.aux||[],oos:TOP.oos||[]};}
 function readForm(){const g=id=>$(id);const o={vat:+g('dg_vat').value,vmt:+g('dg_vmt').value,mva:Math.min(100,Math.max(2.5,nn(g('dg_mva').value)||25)),z:Math.min(14,Math.max(6,nn(g('dg_z').value)||10)),
@@ -253,7 +274,7 @@ function draw(){let o=readForm();$('dg_split').disabled=o.nT!==2;$('dg_splitL').
  $('dg_n1L').hidden=$('dg_tieOL').hidden=!o.split;$('dg_genmwL').hidden=!o.gen;$('dg_genbusL').hidden=!(o.gen&&o.split);
  if($('dg_genbus').options[0])$('dg_genbus').options[0].textContent=X.bn[0]||'Barra 1';if($('dg_genbus').options[1])$('dg_genbus').options[1].textContent=X.bn[1]||'Barra 2';
  const shape=[o.nF,o.names.join(','),o.trf,o.split,$('dg_aux').value].join('|');if(shape!==lastShape){if(+$('dg_aux').value!==$('dg_auxRows').querySelectorAll('input').length||lastShape.split('|')[3]!==String(o.split))auxRows();oosRows(o);lastShape=shape;o=readForm();}
- if(SUB.uniTop){const T={nL:o.nL,nT:o.nT,split:o.split,cap:o.cap,capMvar:o.capMvar,names:o.names,tn:X.tn.slice(0,o.nT),bn:X.bn,tie:o.split?X.tie:'',tieOpen:o.split?o.tieOpen:0,n1:o.split?o.n1:null,trf:o.trf,gen:o.gen&&o.gen.mw>0?o.gen:null,aux:o.aux,oos:o.oos,oosT:o.oosT,tts:o.trf?X.tts:[],lay:X.lay,tb:o.trf?X.tb:[],tp:X.tp};
+ if(SUB.uniTop){const T={nL:o.nL,nT:o.nT,split:o.split,cap:o.cap,capMvar:o.capMvar,names:o.names,tn:X.tn.slice(0,o.nT),bn:X.bn,tie:o.split?X.tie:'',tieOpen:o.split?o.tieOpen:0,n1:o.split?o.n1:null,trf:o.trf,gen:o.gen&&o.gen.mw>0?o.gen:null,aux:o.aux,oos:o.oos,oosT:o.oosT,tts:o.trf?X.tts:[],lay:X.lay,tb:o.trf?X.tb:[],tp:X.tp,no24:o.trf?X.no24:[]};
   try{$('dgSvg').innerHTML='<div class="uniw">'+SUB.uniTop({vat:o.vat,vmt:o.vmt,mva:o.mva*o.nT,z:o.z,n:o.nF},T)+'</div>';}catch(e){$('dgSvg').innerHTML=svgTop(o);}}
  else $('dgSvg').innerHTML=svgTop(o);
  const notes=[];if(o.nF>o.names.length&&o.names.length)notes.push(`Faltan nombres para ${o.nF-o.names.length} ${o.nF-o.names.length===1?'alimentador':'alimentadores'}; se numeran solos.`);
@@ -278,7 +299,7 @@ async function pdfLib(){const L=await lib(PDFJS+'pdf.min.js','pdfjsLib');
 /* ---------- abrir archivo ---------- */
 function clearFound(){$('dgFound').innerHTML='';}
 async function open(file){
- if(!file)return;fname=file.name||'diagrama';txt='';how='';pdf=null;imgEl=null;pos=null;boxes=null;readOK=false;edited=false;warned=false;$('dgText').value='';clearFound();$('dgOcr').hidden=true;$('dgPages').hidden=true;
+ if(!file)return;fname=file.name||'diagrama';txt='';how='';pdf=null;imgEl=null;pos=null;boxes=null;bin=null;readOK=false;edited=false;warned=false;$('dgText').value='';clearFound();$('dgOcr').hidden=true;$('dgPages').hidden=true;
  const isPdf=/pdf$/i.test(file.type)||/\.pdf$/i.test(fname);
  $('dgView').innerHTML='';$('dgViewBox').hidden=false;
  if(isPdf){status('Abriendo el PDF…');
@@ -307,7 +328,7 @@ const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.j
 // recuadros punteados (equipo fuera de servicio): busca filas de trazos cortos y parejos, arriba y abajo de un mismo ancho
 function dashBoxes(src){try{const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height;if(!w0||!h0)return [];
  const W=1400,H=Math.round(h0*W/w0),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(src,0,0,W,H);
- const d=x.getImageData(0,0,W,H).data,a=new Uint8Array(W*H);for(let i=0;i<W*H;i++)a[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)<140?1:0;
+ const d=x.getImageData(0,0,W,H).data,a=new Uint8Array(W*H);for(let i=0;i<W*H;i++)a[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)<140?1:0;bin={a,W,H};
  const mean=(y,x0,x1)=>{let t=0;for(let i=x0;i<x1;i++)t+=a[y*W+i];return t/(x1-x0);},segs=[];
  for(let y=3;y<H-3;y++){let cur=[];const flush=()=>{if(cur.length>=5){const ls=cur.map(r=>r[1]-r[0]),m=ls.reduce((p,q)=>p+q,0)/ls.length,sd=Math.sqrt(ls.reduce((p,q)=>p+(q-m)*(q-m),0)/ls.length);if(sd<3.5)segs.push([cur[0][0]/W,cur[cur.length-1][1]/W,y/H]);}cur=[];};
   let i=0;while(i<W){if(a[y*W+i]){let j=i;while(j<W&&a[y*W+j])j++;const L=j-i,ok=L>=3&&L<=22&&mean(y-3,i,j)<.4&&mean(y+3,i,j)<.4,gp=cur.length?i-cur[cur.length-1][1]:0;
@@ -348,6 +369,7 @@ function fixup(o,out){const fx=[],kv=v=>String(+v.toFixed(2)).replace('.',',');
  o.names=fixPre(o.names,'Nombre de salida');X.tn=fixPre(X.tn,'Nombre de transformador');
  if(o.names&&o.names.length){const seen={};o.names=o.names.map(v=>{if(seen[v]){seen[v]++;const nv=v+'-'+seen[v];fx.push('La salida '+v+' salía repetida; la segunda quedó como '+nv+'.');return nv;}seen[v]=1;return v;});
   if(o.names.length<o.nF){const add=[];for(let j=o.names.length;j<o.nF;j++){add.push('Salida '+(j+1));}fx.push('Faltaban nombres para '+add.length+' salidas; les puse '+add.join(', ')+'.');o.names=o.names.concat(add);}}
+ if(X.tpImg)fx.push('Los TP de una barra no tienen rótulo; los ubiqué por su símbolo en el dibujo.');
  if(o.split&&o.nT===2&&X.tp===1)fx.push('Leí los TP de una sola barra; dibujé también los de la otra, como es usual con barra partida.');
  (X.tbGuess||[]).forEach(b=>fx.push('No leí el nombre de una barra de transferencia; por la regla de las demás la llamé '+b+'.'));
  if(o.nT===2&&X.tn.length===1){X.tn=X.tn.concat(['T2']);fx.push('Solo leí el nombre de un transformador; al segundo le puse T2.');}
@@ -364,7 +386,7 @@ function run(){const t=$('dgText').value;const {out,F,ex}=detect(t,t===txt?pos:n
  if(how==='ocr'||!readOK)$('dgTextBox').open=true;
  status(readOK?(how==='ocr'?'Leí el texto de la imagen. La lectura de imágenes se equivoca a veces: revisa lo encontrado antes de construir.':'Leí el texto. Revisa lo encontrado antes de construir.'):'No encontré datos del diagrama.',readOK?'ok':'bad');
  const o=Object.assign(readForm(),out);
- X.lay=ex.lay||null;X.tb=ex.tb||[];X.tbGuess=ex.tbGuess||[];X.tp=ex.tpx?ex.tpx.length:(F.some(f=>f.k==='tp')?1:0);X.tn=ex.tn||[];X.bn=ex.bn||[];X.tie=ex.tie||'';X.tts=ex.tts||[];X.name=ex.name||'';X.notes=ex.notes||[];X.gname=ex.gen&&ex.gen.name||'';
+ X.lay=ex.lay||null;X.tb=ex.tb||[];X.tbGuess=ex.tbGuess||[];X.no24=ex.no24||[];X.tpImg=!!ex.tpImg;X.tp=ex.tpx?ex.tpx.length:(F.some(f=>f.k==='tp')?1:0);X.tn=ex.tn||[];X.bn=ex.bn||[];X.tie=ex.tie||'';X.tts=ex.tts||[];X.name=ex.name||'';X.notes=ex.notes||[];X.gname=ex.gen&&ex.gen.name||'';
  if(ex.names)o.names=ex.names;else if(out.nF)o.names=[];
  if(ex.n1!=null)o.n1=ex.n1;else if(out.split)o.n1=null;
  if(ex.tieOpen!=null)o.tieOpen=ex.tieOpen;
@@ -380,7 +402,7 @@ function build(){
  const o=readForm();
  const T={nL:o.nL,nT:o.nT,nF:o.nF,split:o.split,cap:o.cap,capMvar:o.capMvar,ali:o.ali,src:fname||'datos escritos a mano',name:X.name,
   names:o.names,tn:X.tn.slice(0,o.nT),bn:o.split||o.trf?X.bn:[],tie:o.split?X.tie:'',tieOpen:o.split?o.tieOpen:0,n1:o.split?o.n1:null,trf:o.trf,
-  gen:o.gen&&o.gen.mw>0?o.gen:null,aux:o.aux,oos:o.oos,oosT:o.oosT,tts:o.trf?(X.tts||[]).slice(0,2):[],notes:X.notes,fixes:(X.fixes||[]).slice(0,8),lay:X.lay||null,tb:o.trf?(X.tb||[]).slice(0,2):[],tp:Math.min(2,X.tp||0),
+  gen:o.gen&&o.gen.mw>0?o.gen:null,aux:o.aux,oos:o.oos,oosT:o.oosT,tts:o.trf?(X.tts||[]).slice(0,2):[],notes:X.notes,fixes:(X.fixes||[]).slice(0,8),lay:X.lay||null,tb:o.trf?(X.tb||[]).slice(0,2):[],tp:Math.min(2,X.tp||0),no24:o.trf?(X.no24||[]).filter(j=>j<o.nF):[],
   p:{vat:o.vat,vmt:o.vmt,mva:o.mva*o.nT,z:o.z,n:o.nF}};
  try{localStorage.setItem(KEY,JSON.stringify(T));localStorage.setItem(PK,JSON.stringify(T.p));if(SUB.pre&&SUB.pre.opt)SUB.pre.opt({ali:o.ali});}
  catch(e){status('No pude guardar en este navegador, así que no puedo reconstruir la escena.','bad');return;}
