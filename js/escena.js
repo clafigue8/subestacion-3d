@@ -44,22 +44,18 @@ SUB.scene=function(T,root,U){
  if(ren&&key){ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
   key.castShadow=true;const c=key.shadow.camera;c.left=-7;c.right=7;c.top=7;c.bottom=-7;c.near=1;c.far=30;
   key.shadow.bias=-.0004;key.shadow.normalBias=.015;key.shadow.mapSize.set(2048,2048);}
+ const E=SUB.entornoTex(T,[4,7,5]);
  if(ren){try{const pm=new T.PMREMGenerator(ren),es=new T.Scene();
-  const sg=new T.SphereGeometry(20,48,24),cs=[],pos=sg.attributes.position,c=new T.Color();
-  for(let i=0;i<pos.count;i++){const y=pos.getY(i)/20;
-   if(y>0)c.setRGB(.28+.5*(1-y),.42+.42*(1-y),.7+.2*(1-y));else c.setRGB(.24-.1*y,.2-.08*y,.16-.06*y);cs.push(c.r,c.g,c.b);}
-  sg.setAttribute('color',new T.Float32BufferAttribute(cs,3));es.add(new T.Mesh(sg,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
-  const sun=new T.Mesh(new T.CircleGeometry(1.6,24),new T.MeshBasicMaterial({color:new T.Color(14,12.5,10.5)}));sun.position.set(8,14,10);sun.lookAt(0,0,0);es.add(sun);
+  es.add(new T.Mesh(new T.SphereGeometry(20,48,24),new T.MeshBasicMaterial({map:E.sky,side:T.BackSide})));
   if(sc.environment)sc.environment.dispose?.();
   sc.environment=pm.fromScene(es,.03).texture;pm.dispose();}catch(e){}}
- sc.fog=new T.Fog(col(0xb7c4cf),26,70);
+ if(sc&&sc.isScene)SUB.cielo(T,sc,E.sky,root);
+ sc.fog=new T.Fog(col(0xb4c9de),24,62);
 
  /* ---------- texturas generadas ---------- */
  function dataTex(N,fn,rep){const d=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const o=fn(x,y);const i=(y*N+x)*4;d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2];d[i+3]=o[3]==null?255:o[3];}
   const t=new T.DataTexture(d,N,N,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;if(rep)t.repeat.set(rep[0],rep[1]);t.needsUpdate=true;return t;}
  const gr=rng(5);
- const gravelTex=dataTex(256,(x,y)=>{const n=gr(),m=Math.sin(x*.9+gr()*.6)*Math.sin(y*.8)*.5+.5;const b=92+58*n*n+14*m;const w=gr()<.05?40:0;return[b+w+6,b+w+2,b+w-4];},[14,10]);
- gravelTex.encoding=T.sRGBEncoding;
  const glowTex=dataTex(64,(x,y)=>{const d=Math.hypot(x-31.5,y-31.5)/32;const a=Math.max(0,1-d);return[255,255,255,255*a*a];});
  const linkTex=dataTex(64,(x,y)=>{const u=(x+y)%32,v=(x-y+64)%32;const on=u<3||v<3;return[200,205,210,on?255:0];},[40,2.5]);
  const concTex=dataTex(256,(x,y)=>{const n=gr(),b=160+26*n+10*Math.sin(x*.07+y*.05)*Math.sin(y*.11);const st=(Math.sin(x*.031)*Math.cos(y*.027)>.82)?-18:0;return[b+st,b+st-3,b+st-9];},[1,1]);concTex.encoding=T.sRGBEncoding;
@@ -69,7 +65,6 @@ SUB.scene=function(T,root,U){
   g.fillStyle='#f6c400';g.beginPath();g.moveTo(32,6);g.lineTo(60,56);g.lineTo(4,56);g.closePath();g.fill();g.strokeStyle='#111';g.lineWidth=4;g.stroke();
   g.fillStyle='#111';g.beginPath();g.moveTo(35,20);g.lineTo(26,38);g.lineTo(32,38);g.lineTo(28,50);g.lineTo(39,33);g.lineTo(33,33);g.lineTo(38,20);g.closePath();g.fill();
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t;})();
- const grassTex=dataTex(128,(x,y)=>{const n=gr();return[70+40*n,82+38*n,48+22*n];},[60,60]);grassTex.encoding=T.sRGBEncoding;
 
  /* ---------- materiales ---------- */
  const std=(hex,m,r,o)=>new T.MeshStandardMaterial(Object.assign({color:col(hex),metalness:m,roughness:r,envMapIntensity:1},o||{}));
@@ -77,8 +72,8 @@ SUB.scene=function(T,root,U){
   galv:std(0xa9b0b4,.8,.42,{map:galvTex}),porc:std(0x6e3524,.05,.22),poly:std(0x8b9196,.05,.62),paint:std(0xb9bfc4,.35,.5),
   alu:std(0xd3d7db,.9,.28),cu:std(0xb8733a,.9,.32),conc:std(0xc9c4ba,0,.93,{map:concTex}),concP:std(0xd8d4cb,0,.8,{map:concTex}),ylw:std(0xf0b915,.05,.55),stk:std(0xffffff,.1,.5,{map:stkTex}),trap:std(0x5b5f52,.3,.55),flood:new T.MeshBasicMaterial({color:col(0xfff4d6)}),cab:std(0xc6cacd,.3,.55),dark:std(0x2b3035,.4,.6),
   cream:std(0xe2dccd,0,.9),roof:std(0x6f7479,.4,.7),door:std(0x51606b,.5,.5),glass:std(0x2d3d4a,.6,.15),wood:std(0x7a6a55,0,.9),
-  road:std(0x5c5d5e,0,.95),grass:std(0xffffff,0,1,{map:grassTex}),
-  gravel:std(0x99958e,0,1,{map:gravelTex}),
+  road:std(0xffffff,0,.92,{map:E.asphalt.map,normalMap:E.asphalt.nrm}),grass:std(0xcfcab4,0,1,{map:E.grass.map,normalMap:E.grass.nrm,vertexColors:true}),
+  gravel:std(0xe2ddd4,0,1,{map:E.gravel.map,normalMap:E.gravel.nrm}),
   link:new T.MeshStandardMaterial({color:col(0xb0b6ba),metalness:.7,roughness:.45,map:linkTex,alphaTest:.5,side:T.DoubleSide}),
   tank:std(0x96a0a6,.3,.48,{map:paintTex,clippingPlanes:CL,side:T.DoubleSide}),
   core:std(0x4d545b,.7,.45,{clippingPlanes:CL,side:T.DoubleSide}),
@@ -207,7 +202,8 @@ SUB.scene=function(T,root,U){
   anim.flashPos[id]=zs.map(z=>V(x,.27,z));return terms;}
 
  /* ---------- terreno, grava, caminos y cerca ---------- */
- add('base','grass',new T.PlaneGeometry(60,60),mt(0,-.004,0,1,1,1,-PI/2));
+ E.gravel.map.repeat.set(31.5,20.5);E.gravel.nrm.repeat.set(31.5,20.5);E.asphalt.map.repeat.set(2,6);E.asphalt.nrm.repeat.set(2,6);
+ MAT.gravel.normalScale.set(1.1,1.1);MAT.grass.normalScale.set(.8,.8);
  const gravelGeo=new T.PlaneGeometry(6.3,4.1);const gravel=new T.Mesh(gravelGeo,MAT.gravel);gravel.rotation.x=-PI/2;gravel.position.y=.001;gravel.receiveShadow=true;root.add(gravel);
  add('obra','road',new T.PlaneGeometry(.5,1.6),mt(0,.003,-1.3,1,1,1,-PI/2));add('obra','road',new T.PlaneGeometry(.5,2.4),mt(0,.0005,-3.2,1,1,1,-PI/2));
  // cerca perimetral de malla ciclón
@@ -217,6 +213,8 @@ SUB.scene=function(T,root,U){
   const m=a.clone().add(b).multiplyScalar(.5),ang=Math.atan2(b.x-a.x,b.z-a.z)-PI/2;
   add('cerca','link',new T.PlaneGeometry(L,.22),mt(m.x,.115,m.z,1,1,1,0,ang,0));
   [.235,.255,.275].forEach(y=>seg(V(a.x,y,a.z),V(b.x,y,b.z),.0012,'obra','galv',null,4));});
+ // terreno con lomas, árboles y zacate afuera de la cerca
+ SUB.terreno(T,root,{FX,FZ},E,MAT.grass);
  // portón
  [-.3,.3].forEach(x=>cyl('obra','galv',x,.14,-FZ,.008,.28,null,8));
  // canaletas de cables con tapas de concreto
@@ -502,7 +500,7 @@ SUB.scene=function(T,root,U){
  const lay={equipos:1,estructuras:1,conductores:1,flujo:1,malla:0,obra:1,etiquetas:1,trafo:1,base:1,cerca:1};
  let nVis=-1,det='medio';
  function vis(){const n=nVis;root.children.forEach(o=>{const u=o.userData;if(!u||!u.lay)return;
-  let v=!!lay[u.lay];if(u.lay==='trafo')v=lay.equipos;if(u.lay==='cerca')v=lay.obra&&det!=='bajo';if(u.lay==='base')v=true;if(u.f!=null&&u.f>=0&&u.f>=n)v=false;
+  let v=!!lay[u.lay];if(u.lay==='trafo')v=lay.equipos;if(u.lay==='cerca')v=lay.obra&&det!=='bajo';if(u.lay==='base')v=true;if(u.lay==='entorno')v=u.mk==='zacate'?det!=='bajo':true;if(u.f!=null&&u.f>=0&&u.f>=n)v=false;
   if(u.mk==='galvd'&&det==='bajo')v=false;o.visible=v;});
   Object.values(anim.lamps).forEach(l=>{const v=lay.equipos&&!(l.f!=null&&l.f>=n);l.r.visible=l.g.visible=v;});
   Object.values(anim.blades).forEach(b=>[...b.piv,...b.gnd].forEach(g=>{g.visible=lay.equipos&&!(g.userData.f!=null&&g.userData.f>=n);}));
@@ -527,7 +525,7 @@ SUB.scene=function(T,root,U){
  const glowCol=new T.Color(),hot=col(0xffb347),red=col(0xff3b30);
  let tPrev=0;
  return{
-  view:{w:6.4,h:2.6,cy:.3,rxMax:1.1},
+  view:{w:6.4,h:2.6,cy:.3,rxMax:1.1,rxMin:.04},
   start:{t:[-.4,.3,0],z:.62,rx:.5,ry:.55},startPortrait:{t:[-.2,.2,0],z:.5,rx:.8},
   layers:[{id:'equipos',name:'Equipos'},{id:'estructuras',name:'Estructuras'},{id:'conductores',name:'Conductores'},{id:'flujo',name:'Flujo de potencia'},{id:'malla',name:'Malla de tierra',on:false},{id:'obra',name:'Obra civil y cerca'},{id:'etiquetas',name:'Etiquetas'}],
   setLayer,setDetail,

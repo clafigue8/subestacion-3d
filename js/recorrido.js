@@ -54,7 +54,7 @@ SUB.walkInit=function(T,root,U,G){
  const CS=.025,NX=Math.ceil(2*FX/CS),NZ=Math.ceil(2*FZ/CS);
  let solid=null,hiGrid=null;
  const ci=(x,z)=>{const i=Math.floor((x+FX)/CS),j=Math.floor((z+FZ)/CS);return i<0||j<0||i>=NX||j>=NZ?-1:j*NX+i;};
- const SKIP=new Set(['base','malla','cerca','etiquetas','flujo']);
+ const SKIP=new Set(['base','malla','cerca','etiquetas','flujo','entorno']);
  function visible(o){for(let q=o;q&&q!==root;q=q.parent)if(!q.visible)return false;return true;}
  function buildGrid(){
   const t0=performance.now();solid=new Uint8Array(NX*NZ);hiGrid=new Float32Array(NX*NZ);const lo=new Float32Array(NX*NZ).fill(9);
@@ -221,7 +221,7 @@ SUB.walkInit=function(T,root,U,G){
  function objOut(){const parts=['# Subestación eléctrica 3D, modelo en metros (Y hacia arriba)','# '+COPY,''];let vo=1,nv=0;
   const r0=root.rotation.clone(),p0=root.position.clone();root.rotation.set(0,0,0);root.position.set(0,0,0);root.updateMatrixWorld(true);
   const inv=new T.Matrix4().copy(root.matrixWorld).invert(),mx=new T.Matrix4(),v=V(0,0,0);
-  root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!visible(o)||!o.geometry.attributes.position)return;if(o.material===dMat||(avatar&&isAv(o))||(ref&&isRef(o))||(cot&&isCot(o)))return;
+  root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!visible(o)||!o.geometry.attributes.position)return;if((o.userData&&o.userData.mk==='grass')||o.material===dMat||(avatar&&isAv(o))||(ref&&isRef(o))||(cot&&isCot(o)))return;
    let lay='otros';for(let q=o;q&&q!==root;q=q.parent)if(q.userData&&q.userData.lay){lay=q.userData.lay;break;}if(lay==='malla'&&!o.visible)return;
    mx.multiplyMatrices(inv,o.matrixWorld);const pa=o.geometry.attributes.position,idx=o.geometry.index;const L=[`o ${lay}_${(o.userData&&o.userData.mk)||'parte'}_${vo}`];
    for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(mx);L.push(`v ${(v.x*M).toFixed(2)} ${(v.y*M).toFixed(2)} ${(v.z*M).toFixed(2)}`);}

@@ -19,7 +19,7 @@ Las licencias MIT, BSD 2-Clause y Apache 2.0 permiten uso comercial, modificaci�
 
 - Modelo eléctrico en por unidad: flujo de carga, regulación con OLTC, cortocircuito trifásico y de fase a tierra con componentes simétricas, corriente de energización, sobretensión por rayo y nivel básico de aislamiento.
 - Protecciones: curvas IEC inversa normal para 50/51 y 50N/51N, recierre 79, diferencial 87T y bloqueo 86.
-- Geometría de todos los equipos (pararrayos, transformadores de medida, seccionadores, interruptores, transformador de potencia, pórticos, aisladores, malla, caseta), texturas de grava, grama y malla ciclón generadas por código, cielo y efectos. No se usan modelos 3D, imágenes ni mapas de entorno de terceros.
+- Geometría de todos los equipos (pararrayos, transformadores de medida, seccionadores, interruptores, transformador de potencia, pórticos, aisladores, malla, caseta), texturas de grava, pasto, asfalto, hojas, zacate, concreto, acero galvanizado y malla ciclón generadas por código, cielo con nubes, terreno con lomas, árboles y efectos. No se usan modelos 3D, imágenes ni mapas de entorno de terceros.
 - Fichas de equipos, diagrama unifilar en vivo y prediseño con lista de equipos y campos de costo vacíos.
 - Lector de unifilares: búsqueda de tensiones, potencias, impedancias y etiquetas en el texto del diagrama, revisión editable, dibujo del unifilar que se va a construir y armado de la escena con una o dos líneas, uno o dos transformadores, barra partida con enlace y banco de capacitores.
 - Estudios de red: curvas de coordinación de protecciones con revisión del margen, límite térmico simplificado del transformador, y contingencias N-1.

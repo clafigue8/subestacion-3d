@@ -197,7 +197,7 @@ function build3D(){
  const clip=new T.Plane(new T.Vector3(0,0,-1),1e3);
  const S=mod.scene(T,root,{clip,renderer:ren,scene,camera:cam,canvas:cv});   // renderer y scene: para módulos que ajustan luces, sombras o entorno
  S.setDetail?.(detail);
- const vw=S.view||{w:3,h:3,cy:0},RXMAX=vw.rxMax||.6;   // rxMax: cuánto se puede mirar desde arriba
+ const vw=S.view||{w:3,h:3,cy:0},RXMAX=vw.rxMax||.6,RXMIN=vw.rxMin!=null?vw.rxMin:-.6;   // rxMax: cuánto se puede mirar desde arriba
 
  // capas y corte
  const lay=S.layers||[];
@@ -227,7 +227,7 @@ function build3D(){
   if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:G.z};drag=null;}});
  addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&ptr.size>=2){const [a,b]=[...ptr.values()];G.z=clamp(pinch.z*pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),.3,1.6);}
-  else if(drag){G.ry=drag.ry+(e.clientX-drag.x)*.008;G.rx=clamp(drag.rx+(e.clientY-drag.y)*.004,-.6,RXMAX);}});
+  else if(drag){G.ry=drag.ry+(e.clientX-drag.x)*.008;G.rx=clamp(drag.rx+(e.clientY-drag.y)*.004,RXMIN,RXMAX);}});
  const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(ptr.size===0)drag=null;};
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.body.classList.contains('xp')||document.body.classList.contains('full')))return;e.preventDefault();G.z=clamp(G.z*Math.exp(e.deltaY*.0015),.3,1.6);},{passive:false});
