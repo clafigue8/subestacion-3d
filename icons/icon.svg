@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Subestación 3D">
+<!-- Subestación 3D · © 2026 Claudia Isabel Figueroa. Todos los derechos reservados. -->
+<defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24506b"/><stop offset="1" stop-color="#0d1a24"/></linearGradient><radialGradient id="l" cx=".28" cy=".2" r=".8"><stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect width="512" height="512" fill="url(#f)"/><rect width="512" height="512" fill="url(#l)"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="#fff" stroke-width="18"><path d="M160 420L226 176V116L256 82L286 116V176L352 420"/><path d="M226 176H286M206 250H306M182 338H330"/><path d="M226 176L306 250L182 338M286 176L206 250L330 338" stroke-width="13"/><path d="M226 140H122V166M286 140H390V166"/></g><g fill="#ffb53e"><circle cx="122" cy="186" r="20"/><circle cx="390" cy="186" r="20"/></g><path d="M270 262L216 354H252L238 430L300 330H262Z" fill="#ffb53e" stroke="#142a38" stroke-width="14" stroke-linejoin="round" paint-order="stroke"/>
+</svg>
